@@ -1,0 +1,484 @@
+import { Theme, SmallButton } from "theme.slint";
+import { ScrollView } from "std-widgets.slint";
+import { IconMerge, IconCheck, IconWarning } from "icons.slint";
+
+export struct DiffRow {
+    offset: string,
+    old: string,
+    new: string,
+}
+
+component FilePickRow inherits Rectangle {
+    in property <string> step: "";
+    in property <string> label: "";
+    in property <string> path: "";
+    in property <string> placeholder: "Choose a file…";
+    callback browse();
+
+    height: 30px;
+
+    HorizontalLayout {
+        width: 100%;
+        spacing: 8px;
+        cross-axis-alignment: center;
+
+        Text {
+            width: 14px;
+            text: root.step;
+            font-size: 10px;
+            font-weight: 600;
+            font-family: "IBM Plex Mono";
+            color: Theme.accent;
+            vertical-alignment: center;
+        }
+
+        Text {
+            width: 82px;
+            text: root.label;
+            font-size: 10px;
+            color: Theme.muted;
+            vertical-alignment: center;
+        }
+
+        Rectangle {
+            height: 28px;
+            horizontal-stretch: 1;
+            border-radius: 4px;
+            background: Theme.canvas;
+            border-width: 1px;
+            border-color: Theme.rule;
+
+            Text {
+                x: 8px;
+                width: parent.width - 16px;
+                height: parent.height;
+                text: root.path == "" ? root.placeholder : root.path;
+                font-size: 10px;
+                font-family: "IBM Plex Mono";
+                color: root.path == "" ? Theme.faint : Theme.ink-2;
+                vertical-alignment: center;
+                overflow: elide;
+            }
+        }
+
+        SmallButton {
+            label: "Browse";
+            clicked => { root.browse(); }
+        }
+    }
+}
+
+component CardTitle inherits Text {
+    font-size: 12px;
+    font-weight: 600;
+    color: Theme.ink;
+    vertical-stretch: 0;
+    height: 18px;
+    vertical-alignment: center;
+}
+
+component Hint inherits Text {
+    font-size: 10px;
+    color: Theme.faint;
+    wrap: word-wrap;
+    vertical-stretch: 0;
+    height: 30px;
+}
+
+export component PatchView inherits Rectangle {
+    in property <string> original: "";
+    in property <string> modified: "";
+    in property <string> output: "";
+    in property <string> patch-file: "";
+    in property <string> target: "";
+    in property <string> apply-output: "";
+    in property <string> status: "";
+    in property <bool> ok: false;
+    in property <string> diff-summary: "";
+    in property <bool> diff-visible: false;
+    in property <[DiffRow]> diff-rows;
+
+    callback pick-original();
+    callback pick-modified();
+    callback pick-output();
+    callback pick-patch();
+    callback pick-target();
+    callback pick-apply-output();
+    callback create();
+    callback apply();
+    callback compare();
+
+    background: Theme.canvas;
+
+    VerticalLayout {
+        spacing: 0px;
+
+        Rectangle {
+            height: 50px;
+            background: Theme.surface;
+
+            Rectangle {
+                y: parent.height - 1px;
+                width: parent.width;
+                height: 1px;
+                background: Theme.rule;
+            }
+
+            HorizontalLayout {
+                x: 16px;
+                width: parent.width - 32px;
+                height: parent.height;
+                spacing: 8px;
+                cross-axis-alignment: center;
+
+                Text {
+                    text: "IPS patches";
+                    font-size: 13px;
+                    font-weight: 600;
+                    color: Theme.ink;
+                    horizontal-stretch: 0;
+                }
+                Rectangle { horizontal-stretch: 1; }
+                Text {
+                    text: "Byte-level changes only · no truncation-only patches";
+                    font-size: 10px;
+                    color: Theme.faint;
+                    horizontal-stretch: 0;
+                }
+            }
+        }
+
+        ScrollView {
+            VerticalLayout {
+                padding: 18px;
+                spacing: 14px;
+
+                Rectangle {
+                    vertical-stretch: 0;
+                    background: Theme.surface;
+                    border-radius: 7px;
+                    border-width: 1px;
+                    border-color: Theme.rule;
+
+                    VerticalLayout {
+                        padding: 14px;
+                        spacing: 8px;
+
+                        HorizontalLayout {
+                            spacing: 8px;
+                            alignment: start;
+
+                            Rectangle {
+                                width: 20px;
+                                height: 20px;
+                                border-radius: 10px;
+                                background: Theme.accent-soft;
+                                Text {
+                                    text: "?";
+                                    font-size: 11px;
+                                    font-weight: 600;
+                                    font-family: "IBM Plex Mono";
+                                    color: Theme.accent;
+                                    horizontal-alignment: center;
+                                    vertical-alignment: center;
+                                }
+                            }
+
+                            CardTitle { text: "What is an IPS patch?"; }
+                            Rectangle { horizontal-stretch: 1; }
+                            Text {
+                                text: "small · portable · byte-level";
+                                font-size: 9px;
+                                font-family: "IBM Plex Mono";
+                                color: Theme.faint;
+                                vertical-alignment: center;
+                            }
+                        }
+
+                        Text {
+                            text: "An IPS file is a list of changed bytes, not a copy of the file. Create one from a clean original and your edited copy. To apply it, start from a clean copy of the same original; Outcrop writes a new output file and never edits the target in place.";
+                            font-size: 11px;
+                            color: Theme.ink-2;
+                            wrap: word-wrap;
+                        }
+
+                        HorizontalLayout {
+                            spacing: 18px;
+
+                            Text { text: "1  Keep a clean original."; font-size: 10px; color: Theme.faint; }
+                            Text { text: "2  Edit a second copy."; font-size: 10px; color: Theme.faint; }
+                            Text { text: "3  Share the small .ips file."; font-size: 10px; color: Theme.faint; }
+                        }
+                    }
+                }
+
+                HorizontalLayout {
+                    spacing: 14px;
+                    vertical-stretch: 0;
+
+                    Rectangle {
+                        horizontal-stretch: 1;
+                        background: Theme.surface;
+                        border-radius: 7px;
+                        border-width: 1px;
+                        border-color: Theme.rule;
+
+                        VerticalLayout {
+                            padding: 14px;
+                            spacing: 10px;
+
+                            HorizontalLayout {
+                                spacing: 7px;
+                                alignment: center;
+                                Rectangle {
+                                    width: 18px;
+                                    height: 18px;
+                                    border-radius: 9px;
+                                    background: Theme.accent-soft;
+                                    Text { text: "1"; font-size: 10px; font-weight: 600; font-family: "IBM Plex Mono"; color: Theme.accent; horizontal-alignment: center; vertical-alignment: center; }
+                                }
+                                CardTitle { text: "Create a patch"; }
+                            }
+                            Hint {
+                                text: "Compare a clean original with your edited copy. Outcrop writes only the bytes that changed.";
+                            }
+
+                            FilePickRow {
+                                step: "1";
+                                label: "Clean original";
+                                path: root.original;
+                                placeholder: "The unmodified file";
+                                browse => { root.pick-original(); }
+                            }
+                            FilePickRow {
+                                step: "2";
+                                label: "Edited copy";
+                                path: root.modified;
+                                placeholder: "Your changed file";
+                                browse => { root.pick-modified(); }
+                            }
+                            FilePickRow {
+                                step: "3";
+                                label: "Patch file";
+                                path: root.output;
+                                placeholder: "Where to write the .ips";
+                                browse => { root.pick-output(); }
+                            }
+
+                            Text {
+                                text: "Keep the original untouched. If the two files are identical, Outcrop refuses to write an empty patch.";
+                                font-size: 9px;
+                                color: Theme.faint;
+                                wrap: word-wrap;
+                            }
+
+                            HorizontalLayout {
+                                alignment: end;
+                                vertical-stretch: 0;
+                                SmallButton {
+                                    label: "Create .ips patch";
+                                    primary: true;
+                                    clicked => { root.create(); }
+                                }
+                            }
+
+                            Rectangle { vertical-stretch: 1; }
+                        }
+                    }
+
+                    Rectangle {
+                        horizontal-stretch: 1;
+                        background: Theme.surface;
+                        border-radius: 7px;
+                        border-width: 1px;
+                        border-color: Theme.rule;
+
+                        VerticalLayout {
+                            padding: 14px;
+                            spacing: 10px;
+
+                            HorizontalLayout {
+                                spacing: 7px;
+                                alignment: center;
+                                Rectangle {
+                                    width: 18px;
+                                    height: 18px;
+                                    border-radius: 9px;
+                                    background: Theme.accent-soft;
+                                    Text { text: "2"; font-size: 10px; font-weight: 600; font-family: "IBM Plex Mono"; color: Theme.accent; horizontal-alignment: center; vertical-alignment: center; }
+                                }
+                                CardTitle { text: "Apply a patch"; }
+                            }
+                            Hint {
+                                text: "Use a clean copy of the same original. Outcrop writes a new file and leaves the target untouched.";
+                            }
+
+                            FilePickRow {
+                                step: "1";
+                                label: "Patch (.ips)";
+                                path: root.patch-file;
+                                placeholder: "The patch to apply";
+                                browse => { root.pick-patch(); }
+                            }
+                            FilePickRow {
+                                step: "2";
+                                label: "Clean target";
+                                path: root.target;
+                                placeholder: "The same version the patch expects";
+                                browse => { root.pick-target(); }
+                            }
+                            FilePickRow {
+                                step: "3";
+                                label: "Output file";
+                                path: root.apply-output;
+                                placeholder: "Where to write the patched copy";
+                                browse => { root.pick-apply-output(); }
+                            }
+
+                            Text {
+                                text: "The target must be the same version the patch was made from. Applying to a different version can corrupt the output.";
+                                font-size: 9px;
+                                color: Theme.warn;
+                                wrap: word-wrap;
+                            }
+
+                            HorizontalLayout {
+                                alignment: end;
+                                vertical-stretch: 0;
+                                SmallButton {
+                                    label: "Apply to new file";
+                                    primary: true;
+                                    clicked => { root.apply(); }
+                                }
+                            }
+
+                            Rectangle { vertical-stretch: 1; }
+                        }
+                    }
+                }
+
+                Rectangle {
+                    vertical-stretch: 0;
+                    background: Theme.surface;
+                    border-radius: 7px;
+                    border-width: 1px;
+                    border-color: Theme.rule;
+
+                    VerticalLayout {
+                        padding: 14px;
+                        spacing: 10px;
+
+                        HorizontalLayout {
+                            spacing: 8px;
+                            cross-axis-alignment: center;
+
+                            CardTitle { text: "Compare two files"; }
+                            Rectangle { horizontal-stretch: 1; }
+                            SmallButton {
+                                label: "Compare";
+                                clicked => { root.compare(); }
+                            }
+                        }
+
+                        Hint {
+                            text: "Inspect the changed runs before writing a patch.";
+                        }
+
+                        HorizontalLayout {
+                            spacing: 12px;
+                            vertical-stretch: 0;
+
+                            FilePickRow {
+                                label: "Original";
+                                path: root.original;
+                                placeholder: "The unmodified file";
+                                horizontal-stretch: 1;
+                                browse => { root.pick-original(); }
+                            }
+                            FilePickRow {
+                                label: "Modified";
+                                path: root.modified;
+                                placeholder: "The edited file";
+                                horizontal-stretch: 1;
+                                browse => { root.pick-modified(); }
+                            }
+                        }
+
+                        if diff-visible: Rectangle {
+                            height: 1px;
+                            background: Theme.rule;
+                        }
+
+                        if diff-visible: Text {
+                            text: root.diff-summary;
+                            font-size: 10px;
+                            font-family: "IBM Plex Mono";
+                            color: Theme.ink-2;
+                            wrap: word-wrap;
+                        }
+
+                        if diff-visible && diff-rows.length > 0: Rectangle {
+                            height: 190px;
+                            background: Theme.code-bg;
+                            border-radius: 4px;
+                            clip: true;
+
+                            VerticalLayout {
+                                spacing: 0px;
+
+                                Rectangle {
+                                    height: 22px;
+                                    background: Theme.surface-2;
+                                    Text { x: 8px; width: 100px; text: "Offset"; font-size: 9px; color: Theme.faint; vertical-alignment: center; }
+                                    Text { x: 110px; width: parent.width / 2 - 116px; text: "Original"; font-size: 9px; color: Theme.faint; vertical-alignment: center; }
+                                    Text { x: parent.width / 2; width: parent.width / 2 - 8px; text: "Modified"; font-size: 9px; color: Theme.faint; vertical-alignment: center; }
+                                }
+
+                                ScrollView {
+                                    for h in diff-rows: Rectangle {
+                                        height: 20px;
+                                        Text { x: 8px; width: 100px; text: h.offset; font-size: 10px; font-family: "IBM Plex Mono"; color: Theme.muted; vertical-alignment: center; }
+                                        Text { x: 110px; width: parent.width / 2 - 116px; text: h.old; font-size: 10px; font-family: "IBM Plex Mono"; color: Theme.danger; vertical-alignment: center; overflow: elide; }
+                                        Text { x: parent.width / 2; width: parent.width / 2 - 8px; text: h.new; font-size: 10px; font-family: "IBM Plex Mono"; color: Theme.accent; vertical-alignment: center; overflow: elide; }
+                                    }
+                                }
+                            }
+                        }
+
+                        Rectangle { vertical-stretch: 1; }
+                    }
+                }
+
+                if status != "": Rectangle {
+                    height: 34px;
+                    vertical-stretch: 0;
+                    background: Theme.surface;
+                    border-radius: 5px;
+                    border-width: 1px;
+                    border-color: Theme.rule;
+
+                    HorizontalLayout {
+                        padding-left: 12px;
+                        padding-right: 12px;
+                        spacing: 7px;
+                        alignment: center;
+                        cross-axis-alignment: center;
+
+                        IconCheck { width: 14px; height: 14px; tint: Theme.accent; visible: root.ok; }
+                        IconWarning { width: 14px; height: 14px; tint: Theme.danger; visible: !root.ok; }
+                        Text {
+                            text: root.status;
+                            font-size: 10px;
+                            font-family: "IBM Plex Mono";
+                            color: root.ok ? Theme.ink-2 : Theme.danger;
+                            wrap: word-wrap;
+                            horizontal-stretch: 1;
+                        }
+                    }
+                }
+
+                Rectangle { height: 4px; }
+            }
+        }
+    }
+}

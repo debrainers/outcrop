@@ -1,0 +1,24 @@
+# Rust build output
+/target/
+/dist/
+
+# Local editor and tooling files
+.vscode/
+.idea/
+*.swp
+*.tmp
+*.log
+
+# Generated Windows metadata
+*.pdb
+*.ilk
+*.exp
+*.lib
+*.obj
+
+# Python caches from the icon generator
+__pycache__/
+*.pyc
+
+# The release pipeline stages files here
+/packaging/out/

@@ -1,0 +1,48 @@
+name: Feature request
+description: Suggest a feature or a workflow change.
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Outcrop focuses on Windows PE inspection and editing. See [ROADMAP.md](https://github.com/debrainers/outcrop/blob/main/ROADMAP.md) for the current plan.
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Hex editor
+        - Resources
+        - PE inspector
+        - Strings
+        - Search
+        - IPS patch
+        - Bulk replacer
+        - Analysis and disassembly
+        - Interface
+        - Packaging
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: What are you trying to do now, and where does the current workflow get in the way?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+      description: Describe the smallest change that would solve the problem.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+      description: Other tools or workarounds you use today.
+    validations:
+      required: false

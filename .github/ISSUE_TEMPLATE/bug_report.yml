@@ -1,0 +1,74 @@
+name: Bug report
+description: Report a crash, a wrong result, or a damaged file.
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Do not attach a binary you do not have permission to share. Describe the file instead, or reproduce the problem with a system executable such as `C:\Windows\System32\charmap.exe`.
+
+        If the problem is a security issue, use the private reporting link in [SECURITY.md](https://github.com/debrainers/outcrop/blob/main/SECURITY.md) instead.
+  - type: input
+    id: version
+    attributes:
+      label: Outcrop version
+      description: The number in About, or the release tag.
+      placeholder: 0.1.0
+    validations:
+      required: true
+  - type: input
+    id: windows
+    attributes:
+      label: Windows version
+      placeholder: Windows 11 24H2, x64
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Hex editor
+        - Resources
+        - PE inspector
+        - Strings
+        - Search
+        - IPS patch
+        - Bulk replacer
+        - Install or startup
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: List the exact clicks and keys. Include the offset or resource name when it matters.
+      placeholder: |
+        1. Open charmap.exe.
+        2. Go to offset 0x120.
+        3. Type FF.
+        4. Press Ctrl+S.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behaviour
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behaviour
+      description: Paste any error text. If Outcrop crashed, say whether the window vanished or the file was left unchanged.
+    validations:
+      required: true
+  - type: textarea
+    id: extra
+    attributes:
+      label: Anything else
+      description: Screenshots, the PE header summary, or the size and SHA-256 of the file.
+    validations:
+      required: false

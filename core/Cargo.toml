@@ -1,0 +1,18 @@
+[package]
+name = "outcrop-core"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Core PE, resource, strings, and IPS engine for Outcrop"
+
+[dependencies]
+base64 = "0.22"
+goblin = "0.10"
+image = { version = "0.25", default-features = false, features = ["png", "ico", "bmp", "jpeg", "gif", "webp"] }
+sha2 = "0.10"
+sha1 = "0.10"
+md-5 = "0.10"
+crc32fast = "1"
+memchr = "2"

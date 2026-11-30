@@ -1,0 +1,409 @@
+import { Theme } from "theme.slint";
+import { ScrollView } from "std-widgets.slint";
+
+export struct PeSectionRow {
+    name: string,
+    color: color,
+    start: int,
+    end: int,
+    va: string,
+    vsize: string,
+    raw: string,
+    rsize: string,
+    entropy: string,
+    flags: string,
+}
+
+export struct PeDirRow {
+    name: string,
+    rva: string,
+    size: string,
+    offset: string,
+}
+
+export struct PeImportRow {
+    library: string,
+    count: string,
+    functions: string,
+}
+
+export struct PeExportRow {
+    name: string,
+    rva: string,
+    offset: string,
+}
+
+component Field inherits VerticalLayout {
+    in property <string> label: "";
+    in property <string> value: "";
+    spacing: 2px;
+    Text { text: root.label; font-size: 9px; color: Theme.faint; }
+    Text {
+        text: root.value;
+        font-size: 11px;
+        font-family: "IBM Plex Mono";
+        color: Theme.ink-2;
+        overflow: elide;
+    }
+}
+
+component Badge inherits Rectangle {
+    in property <string> label: "";
+    in property <int> tone: 0;
+    height: 20px;
+    horizontal-stretch: 0;
+    border-radius: 4px;
+    background: tone == 1 ? Theme.accent-soft : (tone == 2 ? Theme.surface-2 : Theme.surface-2);
+    border-width: 1px;
+    border-color: tone == 1 ? Theme.accent : Theme.rule;
+    HorizontalLayout {
+        padding-left: 7px;
+        padding-right: 7px;
+        alignment: center;
+        cross-axis-alignment: center;
+        Text {
+            text: root.label;
+            font-size: 9px;
+            font-family: "IBM Plex Mono";
+            color: tone == 1 ? Theme.accent : (tone == 2 ? Theme.danger : Theme.muted);
+            vertical-alignment: center;
+        }
+    }
+}
+
+component TableHead inherits Rectangle {
+    in property <string> c1: "";
+    in property <string> c2: "";
+    in property <string> c3: "";
+    in property <string> c4: "";
+    in property <string> c5: "";
+    in property <string> c6: "";
+    in property <string> c7: "";
+    height: 24px;
+    background: Theme.surface-2;
+    Text { x: 10px; width: 92px; text: root.c1; font-size: 9px; color: Theme.faint; vertical-alignment: center; }
+    Text { x: 102px; width: 86px; text: root.c2; font-size: 9px; color: Theme.faint; vertical-alignment: center; }
+    Text { x: 188px; width: 82px; text: root.c3; font-size: 9px; color: Theme.faint; vertical-alignment: center; }
+    Text { x: 270px; width: 86px; text: root.c4; font-size: 9px; color: Theme.faint; vertical-alignment: center; }
+    Text { x: 356px; width: 78px; text: root.c5; font-size: 9px; color: Theme.faint; vertical-alignment: center; }
+    Text { x: 434px; width: 54px; text: root.c6; font-size: 9px; color: Theme.faint; vertical-alignment: center; }
+    Text { x: 488px; width: parent.width - 498px; text: root.c7; font-size: 9px; color: Theme.faint; vertical-alignment: center; }
+}
+
+component SectionLabel inherits Text {
+    font-size: 10px;
+    font-weight: 600;
+    color: Theme.muted;
+    letter-spacing: 0.6px;
+}
+
+export component PeView inherits Rectangle {
+    in property <string> format: "";
+    in property <string> machine: "";
+    in property <string> subsystem: "";
+    in property <string> timestamp: "";
+    in property <string> image-base: "";
+    in property <string> entry-point: "";
+    in property <string> checksum: "";
+    in property <string> headers-size: "";
+    in property <string> image-size: "";
+    in property <bool> signed: false;
+    in property <bool> dotnet: false;
+    in property <bool> dll: false;
+    in property <string> resource-note: "";
+    in property <[PeSectionRow]> sections;
+    in property <[PeDirRow]> directories;
+    in property <[PeImportRow]> imports;
+    in property <[PeExportRow]> exports;
+
+    callback jump-section(int, int, color);
+
+    background: Theme.canvas;
+
+    VerticalLayout {
+        spacing: 0px;
+
+        Rectangle {
+            height: 50px;
+            background: Theme.surface;
+
+            Rectangle {
+                y: parent.height - 1px;
+                width: parent.width;
+                height: 1px;
+                background: Theme.rule;
+            }
+
+            HorizontalLayout {
+                x: 16px;
+                width: parent.width - 32px;
+                height: parent.height;
+                spacing: 7px;
+                cross-axis-alignment: center;
+
+                Text {
+                    text: "PE inspector";
+                    font-size: 13px;
+                    font-weight: 600;
+                    color: Theme.ink;
+                    horizontal-stretch: 0;
+                }
+
+                Badge { label: format; tone: 1; }
+                Badge { label: machine; }
+                Badge { label: subsystem; }
+                if dll: Badge { label: "DLL"; }
+
+                Rectangle { horizontal-stretch: 1; }
+
+                if dotnet: Badge { label: ".NET"; }
+                Badge {
+                    label: signed ? "Authenticode signed" : "Unsigned";
+                    tone: signed ? 1 : 0;
+                }
+            }
+        }
+
+        ScrollView {
+            VerticalLayout {
+                padding: 18px;
+                spacing: 18px;
+
+                VerticalLayout {
+                    spacing: 10px;
+
+                    SectionLabel { text: "HEADERS"; }
+
+                    Rectangle {
+                        background: Theme.surface;
+                        border-radius: 6px;
+                        border-width: 1px;
+                        border-color: Theme.rule;
+
+                        HorizontalLayout {
+                            padding: 14px;
+                            spacing: 22px;
+
+                            Field { label: "Timestamp"; value: timestamp; horizontal-stretch: 2; }
+                            Field { label: "Image base"; value: image-base; horizontal-stretch: 1; }
+                            Field { label: "Entry point"; value: entry-point; horizontal-stretch: 1; }
+                            Field { label: "Image size"; value: image-size; horizontal-stretch: 1; }
+                            Field { label: "Headers"; value: headers-size; horizontal-stretch: 1; }
+                            Field { label: "Checksum"; value: checksum; horizontal-stretch: 1; }
+                        }
+                    }
+                }
+
+                VerticalLayout {
+                    spacing: 10px;
+
+                    HorizontalLayout {
+                        alignment: space-between;
+                        SectionLabel { text: "SECTIONS"; }
+                        Text {
+                            text: "\{sections.length} sections · \{resource-note}";
+                            font-size: 9px;
+                            font-family: "IBM Plex Mono";
+                            color: Theme.faint;
+                        }
+                    }
+
+                    Rectangle {
+                        background: Theme.surface;
+                        border-radius: 6px;
+                        border-width: 1px;
+                        border-color: Theme.rule;
+                        clip: true;
+
+                        VerticalLayout {
+                            spacing: 0px;
+                            TableHead {
+                                c1: "Name"; c2: "VA"; c3: "Virt size"; c4: "Raw offset";
+                                c5: "Raw size"; c6: "Entropy"; c7: "Flags";
+                            }
+
+                            for s[idx] in sections: Rectangle {
+                                height: 26px;
+                                background: rowTouch.has-hover ? Theme.surface-2
+                                    : (Math.mod(idx, 2) == 0 ? Theme.surface : Theme.row-a);
+
+                                Rectangle {
+                                    x: 10px;
+                                    y: 9px;
+                                    width: 6px;
+                                    height: 8px;
+                                    border-radius: 1px;
+                                    background: s.color;
+                                }
+
+                                Text { x: 22px; width: 80px; text: s.name; font-size: 10px; font-family: "IBM Plex Mono"; font-weight: 600; color: Theme.ink; vertical-alignment: center; }
+                                Text { x: 102px; width: 86px; text: s.va; font-size: 10px; font-family: "IBM Plex Mono"; color: Theme.ink-2; vertical-alignment: center; }
+                                Text { x: 188px; width: 82px; text: s.vsize; font-size: 10px; font-family: "IBM Plex Mono"; color: Theme.muted; vertical-alignment: center; }
+                                Text { x: 270px; width: 86px; text: s.raw; font-size: 10px; font-family: "IBM Plex Mono"; color: Theme.ink-2; vertical-alignment: center; }
+                                Text { x: 356px; width: 78px; text: s.rsize; font-size: 10px; font-family: "IBM Plex Mono"; color: Theme.muted; vertical-alignment: center; }
+                                Text { x: 434px; width: 54px; text: s.entropy; font-size: 10px; font-family: "IBM Plex Mono"; color: Theme.muted; vertical-alignment: center; }
+                                Text { x: 488px; width: parent.width - 498px; text: s.flags; font-size: 9px; color: Theme.faint; vertical-alignment: center; overflow: elide; }
+
+                                rowTouch := TouchArea {
+                                    mouse-cursor: pointer;
+                                    clicked => { root.jump-section(s.start, s.end, s.color); }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                VerticalLayout {
+                    spacing: 10px;
+
+                    SectionLabel { text: "DATA DIRECTORIES"; }
+
+                    Rectangle {
+                        background: Theme.surface;
+                        border-radius: 6px;
+                        border-width: 1px;
+                        border-color: Theme.rule;
+                        clip: true;
+
+                        VerticalLayout {
+                            spacing: 0px;
+
+                            Rectangle {
+                                height: 24px;
+                                background: Theme.surface-2;
+                                Text { x: 10px; width: 200px; text: "Directory"; font-size: 9px; color: Theme.faint; vertical-alignment: center; }
+                                Text { x: 210px; width: 100px; text: "RVA"; font-size: 9px; color: Theme.faint; vertical-alignment: center; }
+                                Text { x: 310px; width: 100px; text: "Size"; font-size: 9px; color: Theme.faint; vertical-alignment: center; }
+                                Text { x: 410px; width: 120px; text: "File offset"; font-size: 9px; color: Theme.faint; vertical-alignment: center; }
+                            }
+
+                            for d[idx] in directories: Rectangle {
+                                height: 24px;
+                                background: Math.mod(idx, 2) == 0 ? Theme.surface : Theme.row-a;
+                                Text { x: 10px; width: 200px; text: d.name; font-size: 10px; color: Theme.ink-2; vertical-alignment: center; }
+                                Text { x: 210px; width: 100px; text: d.rva; font-size: 10px; font-family: "IBM Plex Mono"; color: Theme.muted; vertical-alignment: center; }
+                                Text { x: 310px; width: 100px; text: d.size; font-size: 10px; font-family: "IBM Plex Mono"; color: Theme.muted; vertical-alignment: center; }
+                                Text { x: 410px; width: 120px; text: d.offset; font-size: 10px; font-family: "IBM Plex Mono"; color: Theme.muted; vertical-alignment: center; }
+                            }
+                        }
+                    }
+                }
+
+                HorizontalLayout {
+                    spacing: 18px;
+                    alignment: start;
+
+                    VerticalLayout {
+                        horizontal-stretch: 1;
+                        spacing: 10px;
+
+                        SectionLabel { text: "IMPORTS"; }
+
+                        Rectangle {
+                            background: Theme.surface;
+                            border-radius: 6px;
+                            border-width: 1px;
+                            border-color: Theme.rule;
+
+                            VerticalLayout {
+                                padding: 12px;
+                                spacing: 10px;
+
+                                if imports.length == 0: Text {
+                                    text: "No imports.";
+                                    font-size: 11px;
+                                    color: Theme.faint;
+                                }
+
+                                for imp in imports: VerticalLayout {
+                                    spacing: 2px;
+                                    HorizontalLayout {
+                                        spacing: 8px;
+                                        cross-axis-alignment: center;
+                                        Text {
+                                            text: imp.library;
+                                            font-size: 11px;
+                                            font-family: "IBM Plex Mono";
+                                            font-weight: 600;
+                                            color: Theme.ink;
+                                            horizontal-stretch: 1;
+                                            vertical-alignment: center;
+                                            overflow: elide;
+                                        }
+                                        Text {
+                                            text: imp.count;
+                                            font-size: 9px;
+                                            font-family: "IBM Plex Mono";
+                                            color: Theme.faint;
+                                            horizontal-alignment: right;
+                                            vertical-alignment: center;
+                                        }
+                                    }
+                                    Text {
+                                        text: imp.functions;
+                                        font-size: 10px;
+                                        font-family: "IBM Plex Mono";
+                                        color: Theme.muted;
+                                        wrap: word-wrap;
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    VerticalLayout {
+                        horizontal-stretch: 1;
+                        spacing: 10px;
+
+                        SectionLabel { text: "EXPORTS"; }
+
+                        Rectangle {
+                            background: Theme.surface;
+                            border-radius: 6px;
+                            border-width: 1px;
+                            border-color: Theme.rule;
+
+                            VerticalLayout {
+                                padding: 12px;
+                                spacing: 4px;
+
+                                if exports.length == 0: Text {
+                                    text: "No exports.";
+                                    font-size: 11px;
+                                    color: Theme.faint;
+                                }
+
+                                for e in exports: HorizontalLayout {
+                                    height: 20px;
+                                    spacing: 8px;
+                                    Text {
+                                        text: e.name;
+                                        font-size: 10px;
+                                        font-family: "IBM Plex Mono";
+                                        color: Theme.ink-2;
+                                        horizontal-stretch: 1;
+                                        overflow: elide;
+                                    }
+                                    Text {
+                                        text: e.rva;
+                                        font-size: 10px;
+                                        font-family: "IBM Plex Mono";
+                                        color: Theme.faint;
+                                    }
+                                    Text {
+                                        text: e.offset;
+                                        font-size: 10px;
+                                        font-family: "IBM Plex Mono";
+                                        color: Theme.faint;
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                Rectangle { height: 4px; }
+            }
+        }
+    }
+}

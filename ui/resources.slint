@@ -1,0 +1,1002 @@
+import { Theme, ResourceRow, ResourceField, HexLine, SmallButton } from "theme.slint";
+import { ListView, ScrollView } from "std-widgets.slint";
+import {
+    IconChevron, IconChevronDown, IconWarning, IconLayers, IconFile, IconSearch, IconFolder,
+    IconImage, IconText, IconCode, IconFont
+} from "icons.slint";
+
+component ResourceRowView inherits Rectangle {
+    in property <ResourceRow> item;
+    in property <bool> selected: false;
+    callback clicked();
+    callback toggle();
+
+    height: 28px;
+    background: selected ? Theme.selection : (rowTouch.has-hover ? Theme.surface-2 : transparent);
+
+    Rectangle {
+        x: 0;
+        y: 0;
+        width: 2px;
+        height: parent.height;
+        background: selected ? Theme.accent : transparent;
+    }
+
+    HorizontalLayout {
+        x: 10px + item.depth * 16px;
+        width: parent.width - (10px + item.depth * 16px) - 10px;
+        height: parent.height;
+        spacing: 5px;
+        cross-axis-alignment: center;
+
+        Rectangle {
+            width: 14px;
+            height: 14px;
+            visible: !item.leaf;
+            if item.expanded: IconChevronDown {
+                x: 1px;
+                y: 1px;
+                width: 12px;
+                height: 12px;
+                tint: Theme.faint;
+            }
+            if !item.expanded: IconChevron {
+                x: 1px;
+                y: 1px;
+                width: 12px;
+                height: 12px;
+                tint: Theme.faint;
+            }
+        }
+
+        Rectangle {
+            width: 14px;
+            height: 14px;
+
+            if item.kind == 1: IconImage {
+                x: 1px;
+                y: 1px;
+                width: 12px;
+                height: 12px;
+                tint: item.leaf ? Theme.muted : Theme.sec-rsrc;
+            }
+            if item.kind == 2: IconText {
+                x: 1px;
+                y: 1px;
+                width: 12px;
+                height: 12px;
+                tint: item.leaf ? Theme.muted : Theme.sec-code;
+            }
+            if item.kind == 3: IconCode {
+                x: 1px;
+                y: 1px;
+                width: 12px;
+                height: 12px;
+                tint: item.leaf ? Theme.muted : Theme.sec-other;
+            }
+            if item.kind == 4: IconFont {
+                x: 1px;
+                y: 1px;
+                width: 12px;
+                height: 12px;
+                tint: item.leaf ? Theme.muted : Theme.sec-data;
+            }
+            if item.kind == 0: IconFile {
+                x: 1px;
+                y: 1px;
+                width: 12px;
+                height: 12px;
+                tint: item.leaf ? Theme.faint : Theme.muted;
+            }
+        }
+
+        Text {
+            text: item.label;
+            font-size: item.leaf ? 10.5px : 11.5px;
+            font-family: item.leaf ? "IBM Plex Mono" : "IBM Plex Sans";
+            font-weight: item.leaf ? 400 : 600;
+            color: item.leaf ? Theme.ink-2 : Theme.ink;
+            horizontal-alignment: left;
+            vertical-alignment: center;
+            overflow: elide;
+            horizontal-stretch: 1;
+        }
+
+        if !item.leaf: Rectangle {
+            width: 58px;
+            height: 18px;
+            border-radius: 9px;
+            background: Theme.surface-2;
+
+            Text {
+                text: item.count == 1 ? "1 item" : "\{item.count} items";
+                font-size: 9px;
+                font-family: "IBM Plex Mono";
+                color: Theme.muted;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+            }
+        }
+
+        if item.leaf: Text {
+            width: 76px;
+            text: item.detail;
+            font-size: 9px;
+            font-family: "IBM Plex Mono";
+            color: Theme.faint;
+            horizontal-alignment: right;
+            vertical-alignment: center;
+            overflow: elide;
+        }
+    }
+
+    rowTouch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => {
+            if root.item.leaf {
+                root.clicked();
+            } else {
+                root.toggle();
+            }
+        }
+    }
+}
+
+export component ResourcesView inherits Rectangle {
+    in property <[ResourceRow]> rows;
+    in property <bool> is-pe: true;
+    in property <int> count: 0;
+    in property <bool> blocked: false;
+    in property <bool> dirty: false;
+    in property <string> selected-key: "";
+    in property <bool> selected-leaf: false;
+    in property <string> preview-title: "";
+    in property <string> preview-meta: "";
+    in property <string> preview-kind: "";
+    in property <string> preview-text: "";
+    in property <image> preview-image;
+    in property <bool> preview-has-image: false;
+    in property <string> preview-note: "";
+    in property <bool> preview-visible: false;
+    in property <[ResourceField]> fields;
+    in property <[HexLine]> preview-hex-lines;
+    in property <[HexLine]> preview-hex-lines-8;
+    in property <string> preview-image-info: "";
+    in-out property <string> edit-text: "";
+    in-out property <bool> add-open: false;
+    in-out property <string> add-type: "#10";
+    in-out property <string> add-name: "101";
+    in-out property <string> add-lang: "1033";
+    in-out property <string> add-path: "";
+
+    callback resource-clicked(string, bool);
+    callback resource-toggle(string);
+    callback export();
+    callback delete();
+    callback revert();
+    callback field-edited(int, string);
+    callback edit-hex();
+    callback replace();
+    callback add-start();
+    callback add-cancel();
+    callback add-pick();
+    callback add-confirm(string, string, string, string);
+
+    private property <bool> form-editor: preview-kind == "version" || preview-kind == "strings";
+    private property <bool> text-editor: preview-kind == "manifest" || preview-kind == "html" || preview-kind == "rcdata";
+    private property <bool> live-editable: form-editor || text-editor;
+    private property <bool> wide-hex: preview-pane.width >= 460px;
+
+    background: Theme.canvas;
+
+    VerticalLayout {
+        spacing: 0px;
+
+        Rectangle {
+            height: 46px;
+            background: Theme.surface;
+
+            Rectangle {
+                y: parent.height - 1px;
+                width: parent.width;
+                height: 1px;
+                background: Theme.rule;
+            }
+
+            HorizontalLayout {
+                x: 14px;
+                width: parent.width - 28px;
+                height: parent.height;
+                spacing: 8px;
+                cross-axis-alignment: center;
+
+                Text {
+                    text: "Resources";
+                    font-size: 13px;
+                    font-weight: 600;
+                    color: Theme.ink;
+                    horizontal-stretch: 0;
+                    vertical-alignment: center;
+                }
+
+                Rectangle {
+                    height: 20px;
+                    width: count < 10 ? 68px : 76px;
+                    border-radius: 10px;
+                    background: Theme.surface-2;
+
+                    Text {
+                        text: count == 1 ? "1 resource" : "\{count} resources";
+                        font-size: 9px;
+                        font-family: "IBM Plex Mono";
+                        color: Theme.muted;
+                        horizontal-alignment: center;
+                        vertical-alignment: center;
+                    }
+                }
+
+                Rectangle { horizontal-stretch: 1; }
+
+                SmallButton {
+                    label: "Add";
+                    enabled: is-pe && !blocked;
+                    clicked => { root.add-start(); }
+                }
+                SmallButton {
+                    label: "Revert";
+                    visible: dirty && !blocked;
+                    clicked => { root.revert(); }
+                }
+                SmallButton {
+                    label: "Export";
+                    enabled: selected-leaf && !blocked;
+                    clicked => { root.export(); }
+                }
+                SmallButton {
+                    label: "Delete";
+                    enabled: selected-leaf && !blocked;
+                    danger: true;
+                    clicked => { root.delete(); }
+                }
+            }
+        }
+
+        if blocked: Rectangle {
+            height: 32px;
+            background: Theme.accent-soft;
+
+            HorizontalLayout {
+                padding-left: 14px;
+                padding-right: 14px;
+                spacing: 8px;
+                alignment: center;
+                cross-axis-alignment: center;
+
+                IconWarning { width: 14px; height: 14px; tint: Theme.warn; }
+
+                Text {
+                    text: "Hex edits are pending. Save or undo them before changing resources.";
+                    font-size: 11px;
+                    color: Theme.ink-2;
+                    vertical-alignment: center;
+                    horizontal-stretch: 1;
+                }
+            }
+        }
+
+        HorizontalLayout {
+            spacing: 0px;
+
+            Rectangle {
+                width: 420px;
+                background: Theme.surface;
+
+                Rectangle {
+                    x: parent.width - 1px;
+                    width: 1px;
+                    height: parent.height;
+                    background: Theme.rule;
+                }
+
+                if !is-pe: Rectangle {
+                    VerticalLayout {
+                        alignment: center;
+                        spacing: 8px;
+                        Rectangle {
+                            height: 26px;
+                            IconLayers { x: (parent.width - 26px) / 2; width: 26px; height: 26px; tint: Theme.faint; }
+                        }
+                        Text {
+                            text: "This file is not a PE image.";
+                            font-size: 12px;
+                            color: Theme.muted;
+                            horizontal-alignment: center;
+                        }
+                        Text {
+                            text: "Resources are available for .exe, .dll, and .sys files.";
+                            font-size: 10px;
+                            color: Theme.faint;
+                            horizontal-alignment: center;
+                        }
+                    }
+                }
+
+                if is-pe && rows.length == 0: Rectangle {
+                    VerticalLayout {
+                        alignment: center;
+                        spacing: 8px;
+                        Rectangle {
+                            height: 26px;
+                            IconLayers { x: (parent.width - 26px) / 2; width: 26px; height: 26px; tint: Theme.faint; }
+                        }
+                        Text {
+                            text: "This PE has no resource directory.";
+                            font-size: 12px;
+                            color: Theme.muted;
+                            horizontal-alignment: center;
+                        }
+                    }
+                }
+
+                if rows.length > 0: Rectangle {
+                    y: 0;
+                    height: 24px;
+                    background: Theme.surface-2;
+
+                    Text {
+                        x: 12px;
+                        width: parent.width - 108px;
+                        height: parent.height;
+                        text: "RESOURCE";
+                        font-size: 9px;
+                        font-weight: 600;
+                        letter-spacing: 0.5px;
+                        color: Theme.faint;
+                        vertical-alignment: center;
+                    }
+
+                    Text {
+                        x: parent.width - 92px;
+                        width: 80px;
+                        height: parent.height;
+                        text: "SIZE";
+                        font-size: 9px;
+                        font-weight: 600;
+                        letter-spacing: 0.5px;
+                        color: Theme.faint;
+                        horizontal-alignment: right;
+                        vertical-alignment: center;
+                    }
+                }
+
+                if rows.length > 0: ListView {
+                    y: 24px;
+                    height: parent.height - 24px;
+                    for row in root.rows: ResourceRowView {
+                        item: row;
+                        selected: root.selected-key == row.key;
+                        clicked => { root.resource-clicked(row.key, true); }
+                        toggle => { root.resource-toggle(row.key); }
+                    }
+                }
+            }
+
+            preview-pane := Rectangle {
+                horizontal-stretch: 1;
+                background: Theme.canvas;
+
+                if !preview-visible: Rectangle {
+                    VerticalLayout {
+                        alignment: center;
+                        spacing: 6px;
+                        Rectangle {
+                            height: 24px;
+                            IconSearch { x: (parent.width - 24px) / 2; width: 24px; height: 24px; tint: Theme.faint; }
+                        }
+                        Text {
+                            text: is-pe ? "Select a resource to edit it." : "Open a PE file to inspect its resources.";
+                            font-size: 12px;
+                            color: Theme.muted;
+                            horizontal-alignment: center;
+                        }
+                    }
+                }
+
+                if preview-visible: VerticalLayout {
+                    spacing: 0px;
+
+                    Rectangle {
+                        height: 64px;
+                        background: Theme.canvas;
+
+                        HorizontalLayout {
+                            x: 16px;
+                            width: parent.width - 32px;
+                            height: parent.height;
+                            spacing: 8px;
+                            cross-axis-alignment: center;
+
+                            VerticalLayout {
+                                horizontal-stretch: 1;
+                                spacing: 3px;
+                                alignment: center;
+
+                                Text {
+                                    text: preview-title;
+                                    font-size: 12px;
+                                    font-weight: 600;
+                                    color: Theme.ink;
+                                    horizontal-alignment: left;
+                                    overflow: elide;
+                                }
+                                Text {
+                                    text: preview-meta;
+                                    font-size: 9px;
+                                    font-family: "IBM Plex Mono";
+                                    color: Theme.faint;
+                                    horizontal-alignment: left;
+                                    overflow: elide;
+                                }
+                            }
+
+                            if preview-has-image || preview-kind == "hex": SmallButton {
+                                label: "Edit in Hex";
+                                primary: true;
+                                clicked => { root.edit-hex(); }
+                            }
+                            if preview-visible && !live-editable && !blocked: SmallButton {
+                                label: "Replace";
+                                clicked => { root.replace(); }
+                            }
+                        }
+
+                        Rectangle {
+                            y: parent.height - 1px;
+                            width: parent.width;
+                            height: 1px;
+                            background: Theme.rule;
+                        }
+                    }
+
+                    Rectangle {
+                        height: 24px;
+                        background: Theme.surface-2;
+
+                        HorizontalLayout {
+                            x: 14px;
+                            width: parent.width - 28px;
+                            height: parent.height;
+                            spacing: 8px;
+                            cross-axis-alignment: center;
+
+                            Text {
+                                text: form-editor ? "VERSION FIELDS"
+                                    : text-editor ? "TEXT EDITOR"
+                                    : preview-has-image ? "IMAGE PREVIEW"
+                                    : "HEX PREVIEW";
+                                font-size: 9px;
+                                font-weight: 600;
+                                letter-spacing: 0.5px;
+                                color: Theme.faint;
+                                vertical-alignment: center;
+                            }
+
+                            Rectangle { horizontal-stretch: 1; }
+
+                            Text {
+                                text: live-editable ? "Edits are kept in memory until Save"
+                                    : preview-has-image ? "Rendered from the resource"
+                                    : "Read-only preview";
+                                font-size: 9px;
+                                color: Theme.faint;
+                                vertical-alignment: center;
+                            }
+                        }
+                    }
+
+                    if preview-has-image: Rectangle {
+                        vertical-stretch: 1;
+                        background: @linear-gradient(135deg, Theme.code-bg, Theme.surface-2);
+
+                        Rectangle {
+                            x: 18px;
+                            y: 18px;
+                            width: parent.width - 36px;
+                            height: parent.height - 36px;
+                            border-radius: 6px;
+                            background: Theme.canvas;
+                            border-width: 1px;
+                            border-color: Theme.rule;
+
+                            Image {
+                                source: root.preview-image;
+                                image-fit: contain;
+                                width: parent.width - 36px;
+                                height: parent.height - 36px;
+                                x: 18px;
+                                y: 18px;
+                            }
+                        }
+
+                        if preview-image-info != "": Rectangle {
+                            x: parent.width - 158px;
+                            y: parent.height - 38px;
+                            width: 140px;
+                            height: 24px;
+                            border-radius: 12px;
+                            background: Theme.surface;
+                            border-width: 1px;
+                            border-color: Theme.rule;
+
+                            Text {
+                                text: root.preview-image-info;
+                                font-size: 9px;
+                                font-family: "IBM Plex Mono";
+                                color: Theme.muted;
+                                horizontal-alignment: center;
+                                vertical-alignment: center;
+                                overflow: elide;
+                            }
+                        }
+                    }
+
+                    if !preview-has-image && form-editor: Rectangle {
+                        vertical-stretch: 1;
+                        background: Theme.code-bg;
+
+                        ScrollView {
+                            VerticalLayout {
+                                padding: 14px;
+                                spacing: 7px;
+                                alignment: start;
+
+                                for field[i] in root.fields: Rectangle {
+                                    height: 68px;
+
+                                    VerticalLayout {
+                                        spacing: 3px;
+                                        alignment: start;
+
+                                        Text {
+                                            text: field.label;
+                                            font-size: 10px;
+                                            font-family: "IBM Plex Mono";
+                                            color: Theme.muted;
+                                            overflow: elide;
+                                        }
+
+                                        Rectangle {
+                                            horizontal-stretch: 1;
+                                            height: 44px;
+                                            border-radius: 4px;
+                                            background: Theme.canvas;
+                                            border-width: 1px;
+                                            border-color: Theme.rule;
+
+                                            ScrollView {
+                                                x: 4px;
+                                                y: 4px;
+                                                width: parent.width - 8px;
+                                                height: parent.height - 8px;
+
+                                                field-input := TextInput {
+                                                    width: preview-pane.width - 52px;
+                                                    height: Math.max(32px, self.preferred-height);
+                                                    text: field.value;
+                                                    color: Theme.ink-2;
+                                                    selection-background-color: Theme.selection;
+                                                    selection-foreground-color: Theme.selection-ink;
+                                                    font-size: 11px;
+                                                    font-family: "IBM Plex Mono";
+                                                    vertical-alignment: top;
+                                                    single-line: false;
+                                                    wrap: word-wrap;
+                                                    edited => { root.field-edited(i, self.text); }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    if !preview-has-image && text-editor: Rectangle {
+                        vertical-stretch: 1;
+                        background: Theme.code-bg;
+
+                        ScrollView {
+                            VerticalLayout {
+                                padding: 14px;
+                                alignment: start;
+
+                                TextInput {
+                                    width: preview-pane.width - 44px;
+                                    text <=> root.edit-text;
+                                    color: Theme.ink-2;
+                                    selection-background-color: Theme.selection;
+                                    selection-foreground-color: Theme.selection-ink;
+                                    font-size: 11px;
+                                    font-family: "IBM Plex Mono";
+                                    single-line: false;
+                                    wrap: word-wrap;
+                                }
+                            }
+                        }
+                    }
+
+                    if !preview-has-image && !form-editor && !text-editor: Rectangle {
+                        vertical-stretch: 1;
+                        background: Theme.code-bg;
+
+                        VerticalLayout {
+                            spacing: 0px;
+                            vertical-stretch: 1;
+
+                            if wide-hex: VerticalLayout {
+                                spacing: 0px;
+                                vertical-stretch: 1;
+
+                                Rectangle {
+                                    height: 22px;
+                                    background: Theme.surface-2;
+
+                                    Text {
+                                        x: 62px;
+                                        text: "00 01 02 03 04 05 06 07  08 09 0A 0B 0C 0D 0E 0F";
+                                        font-size: 8px;
+                                        font-family: "IBM Plex Mono";
+                                        color: Theme.muted;
+                                        vertical-alignment: center;
+                                    }
+                                    Text {
+                                        x: 392px;
+                                        text: "ASCII";
+                                        font-size: 8px;
+                                        font-weight: 600;
+                                        letter-spacing: 0.5px;
+                                        color: Theme.faint;
+                                        vertical-alignment: center;
+                                    }
+                                }
+
+                                ListView {
+                                    for line in root.preview-hex-lines: Rectangle {
+                                        height: 21px;
+                                        background: Math.mod(line.index, 2) == 0 ? Theme.row-a : Theme.row-b;
+
+                                        Text {
+                                            x: 6px;
+                                            width: 52px;
+                                            text: line.offset;
+                                            font-size: 11px;
+                                            font-family: "IBM Plex Mono";
+                                            color: Theme.hex-offset;
+                                            vertical-alignment: center;
+                                        }
+
+                                        for b in 16: Text {
+                                            x: 62px + (b * 3 + (b >= 8 ? 1 : 0)) * 6.6px;
+                                            width: 13.2px;
+                                            text: line.hex-bytes[b];
+                                            font-size: 11px;
+                                            font-family: "IBM Plex Mono";
+                                            color: line.hex-bytes[b] == "  " ? transparent
+                                                : line.hex-bytes[b] == "00" ? Theme.hex-zero
+                                                : line.hex-bytes[b] == "FF" ? Theme.hex-ff
+                                                : Theme.ink;
+                                            vertical-alignment: center;
+                                        }
+
+                                        for b in 16: Text {
+                                            x: 392px + b * 6.6px;
+                                            width: 6.6px;
+                                            text: line.text-bytes[b];
+                                            font-size: 11px;
+                                            font-family: "IBM Plex Mono";
+                                            color: line.text-bytes[b] == " " ? transparent
+                                                : line.text-bytes[b] == "." ? Theme.hex-dot
+                                                : Theme.hex-print;
+                                            vertical-alignment: center;
+                                        }
+                                    }
+                                }
+                            }
+
+                            if !wide-hex: VerticalLayout {
+                                spacing: 0px;
+                                vertical-stretch: 1;
+
+                                Rectangle {
+                                    height: 22px;
+                                    background: Theme.surface-2;
+
+                                    Text {
+                                        x: 58px;
+                                        text: "00 01 02 03 04 05 06 07";
+                                        font-size: 8px;
+                                        font-family: "IBM Plex Mono";
+                                        color: Theme.muted;
+                                        vertical-alignment: center;
+                                    }
+                                    Text {
+                                        x: 218px;
+                                        text: "ASCII";
+                                        font-size: 8px;
+                                        font-weight: 600;
+                                        letter-spacing: 0.5px;
+                                        color: Theme.faint;
+                                        vertical-alignment: center;
+                                    }
+                                }
+
+                                ListView {
+                                    for line in root.preview-hex-lines-8: Rectangle {
+                                        height: 21px;
+                                        background: Math.mod(line.index, 2) == 0 ? Theme.row-a : Theme.row-b;
+
+                                        Text {
+                                            x: 6px;
+                                            width: 48px;
+                                            text: line.offset;
+                                            font-size: 10px;
+                                            font-family: "IBM Plex Mono";
+                                            color: Theme.hex-offset;
+                                            vertical-alignment: center;
+                                        }
+
+                                        for b in 8: Text {
+                                            x: 58px + b * 3 * 6px;
+                                            width: 12px;
+                                            text: line.hex-bytes[b];
+                                            font-size: 10px;
+                                            font-family: "IBM Plex Mono";
+                                            color: line.hex-bytes[b] == "  " ? transparent
+                                                : line.hex-bytes[b] == "00" ? Theme.hex-zero
+                                                : line.hex-bytes[b] == "FF" ? Theme.hex-ff
+                                                : Theme.ink;
+                                            vertical-alignment: center;
+                                        }
+
+                                        for b in 8: Text {
+                                            x: 218px + b * 6px;
+                                            width: 6px;
+                                            text: line.text-bytes[b];
+                                            font-size: 10px;
+                                            font-family: "IBM Plex Mono";
+                                            color: line.text-bytes[b] == " " ? transparent
+                                                : line.text-bytes[b] == "." ? Theme.hex-dot
+                                                : Theme.hex-print;
+                                            vertical-alignment: center;
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    if preview-note != "" || live-editable: Rectangle {
+                        height: 30px;
+                        background: Theme.surface;
+
+                        Rectangle {
+                            y: 0;
+                            width: parent.width;
+                            height: 1px;
+                            background: Theme.rule;
+                        }
+
+                        Text {
+                            x: 14px;
+                            width: parent.width - 28px;
+                            height: parent.height;
+                            text: live-editable ? "Change any field, then press Save or Save As. The original encoding is preserved."
+                                : preview-note;
+                            font-size: 9px;
+                            color: Theme.faint;
+                            horizontal-alignment: left;
+                            vertical-alignment: center;
+                            overflow: elide;
+                        }
+                    }
+                }
+            }
+        }
+
+        if add-open: Rectangle {
+            background: Theme.overlay;
+
+            TouchArea {
+                clicked => { root.add-cancel(); }
+            }
+
+            Rectangle {
+                width: 480px;
+                height: 344px;
+                x: (parent.width - self.width) / 2;
+                y: (parent.height - self.height) / 2;
+                border-radius: 8px;
+                background: Theme.surface;
+                border-width: 1px;
+                border-color: Theme.rule-strong;
+                drop-shadow-blur: 28px;
+                drop-shadow-color: Theme.shadow;
+                drop-shadow-offset-y: 10px;
+
+                TouchArea { }
+
+                VerticalLayout {
+                    padding: 18px;
+                    spacing: 9px;
+
+                    Text {
+                        text: "Add a resource";
+                        font-size: 15px;
+                        font-weight: 600;
+                        color: Theme.ink;
+                        horizontal-alignment: left;
+                    }
+                    Text {
+                        text: "The file is added to the PE when you press Save.";
+                        font-size: 10px;
+                        color: Theme.muted;
+                        horizontal-alignment: left;
+                    }
+
+                    Text {
+                        text: "TYPE";
+                        font-size: 9px;
+                        font-weight: 600;
+                        letter-spacing: 0.5px;
+                        color: Theme.faint;
+                        horizontal-alignment: left;
+                    }
+
+                    HorizontalLayout {
+                        spacing: 5px;
+                        SmallButton { label: "RCDATA"; primary: root.add-type == "#10"; clicked => { root.add-type = "#10"; } }
+                        SmallButton { label: "ICON"; primary: root.add-type == "#3"; clicked => { root.add-type = "#3"; } }
+                        SmallButton { label: "BITMAP"; primary: root.add-type == "#2"; clicked => { root.add-type = "#2"; } }
+                        SmallButton { label: "VERSION"; primary: root.add-type == "#16"; clicked => { root.add-type = "#16"; } }
+                        SmallButton { label: "STRINGS"; primary: root.add-type == "#6"; clicked => { root.add-type = "#6"; } }
+                        Rectangle { horizontal-stretch: 1; }
+                    }
+
+                    HorizontalLayout {
+                        spacing: 8px;
+                        cross-axis-alignment: center;
+
+                        Text { text: "Type"; width: 62px; font-size: 10px; color: Theme.muted; vertical-alignment: center; }
+                        Rectangle {
+                            width: 90px;
+                            height: 26px;
+                            border-radius: 4px;
+                            background: Theme.canvas;
+                            border-width: 1px;
+                            border-color: type-input.has-focus ? Theme.accent : Theme.rule;
+
+                            type-input := TextInput {
+                                x: 7px;
+                                width: parent.width - 14px;
+                                height: parent.height;
+                                text <=> root.add-type;
+                                color: Theme.ink;
+                                font-size: 11px;
+                                font-family: "IBM Plex Mono";
+                                vertical-alignment: center;
+                                single-line: true;
+                            }
+                        }
+                        Text { text: "Name"; width: 38px; font-size: 10px; color: Theme.muted; vertical-alignment: center; }
+                        Rectangle {
+                            width: 110px;
+                            height: 26px;
+                            border-radius: 4px;
+                            background: Theme.canvas;
+                            border-width: 1px;
+                            border-color: name-input.has-focus ? Theme.accent : Theme.rule;
+
+                            name-input := TextInput {
+                                x: 7px;
+                                width: parent.width - 14px;
+                                height: parent.height;
+                                text <=> root.add-name;
+                                color: Theme.ink;
+                                font-size: 11px;
+                                font-family: "IBM Plex Mono";
+                                vertical-alignment: center;
+                                single-line: true;
+                            }
+                        }
+                        Text { text: "Lang"; width: 34px; font-size: 10px; color: Theme.muted; vertical-alignment: center; }
+                        Rectangle {
+                            width: 70px;
+                            height: 26px;
+                            border-radius: 4px;
+                            background: Theme.canvas;
+                            border-width: 1px;
+                            border-color: lang-input.has-focus ? Theme.accent : Theme.rule;
+
+                            lang-input := TextInput {
+                                x: 7px;
+                                width: parent.width - 14px;
+                                height: parent.height;
+                                text <=> root.add-lang;
+                                color: Theme.ink;
+                                font-size: 11px;
+                                font-family: "IBM Plex Mono";
+                                vertical-alignment: center;
+                                single-line: true;
+                            }
+                        }
+                        Rectangle { horizontal-stretch: 1; }
+                    }
+
+                    Text {
+                        text: "PAYLOAD";
+                        font-size: 9px;
+                        font-weight: 600;
+                        letter-spacing: 0.5px;
+                        color: Theme.faint;
+                        horizontal-alignment: left;
+                    }
+
+                    HorizontalLayout {
+                        spacing: 8px;
+                        cross-axis-alignment: center;
+
+                        Rectangle {
+                            horizontal-stretch: 1;
+                            height: 26px;
+                            border-radius: 4px;
+                            background: Theme.canvas;
+                            border-width: 1px;
+                            border-color: Theme.rule;
+
+                            Text {
+                                x: 8px;
+                                width: parent.width - 16px;
+                                text: root.add-path == "" ? "Choose a file to import" : root.add-path;
+                                font-size: 10px;
+                                font-family: "IBM Plex Mono";
+                                color: root.add-path == "" ? Theme.faint : Theme.ink-2;
+                                vertical-alignment: center;
+                                overflow: elide;
+                            }
+                        }
+
+                        SmallButton {
+                            label: "Choose file";
+                            clicked => { root.add-pick(); }
+                        }
+                    }
+
+                    Text {
+                        text: ".ico rebuilds icon groups frame by frame · .bmp drops the file header · other types are imported byte for byte";
+                        font-size: 9px;
+                        color: Theme.faint;
+                        horizontal-alignment: left;
+                        wrap: word-wrap;
+                    }
+
+                    Rectangle { vertical-stretch: 1; }
+
+                    HorizontalLayout {
+                        spacing: 8px;
+                        alignment: end;
+                        SmallButton {
+                            label: "Cancel";
+                            clicked => { root.add-cancel(); }
+                        }
+                        SmallButton {
+                            label: "Add resource";
+                            primary: true;
+                            enabled: root.add-path != "" && root.add-type != "";
+                            clicked => { root.add-confirm(root.add-type, root.add-name, root.add-lang, root.add-path); }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

@@ -1,0 +1,506 @@
+import { Theme, BulkRow, SmallButton } from "theme.slint";
+import { ListView } from "std-widgets.slint";
+
+component BulkRowView inherits Rectangle {
+    in property <BulkRow> item;
+    callback clicked();
+
+    height: 38px;
+    background: touch.has-hover ? Theme.surface-2 : transparent;
+
+    HorizontalLayout {
+        x: 12px;
+        width: parent.width - 24px;
+        height: parent.height;
+        spacing: 9px;
+        cross-axis-alignment: center;
+
+        Rectangle {
+            width: 18px;
+            height: 18px;
+            border-radius: 4px;
+            background: item.state == "error" ? Theme.danger
+                : item.state == "changed" ? Theme.ok
+                : Theme.accent;
+
+            Text {
+                text: item.state == "error" ? "!" : item.state == "changed" ? "✓" : "=";
+                font-size: 11px;
+                font-weight: 700;
+                color: Theme.canvas;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+            }
+        }
+
+        VerticalLayout {
+            horizontal-stretch: 1;
+            spacing: 1px;
+            alignment: center;
+
+            Text {
+                text: item.name;
+                font-size: 11px;
+                font-weight: 500;
+                color: Theme.ink;
+                horizontal-alignment: left;
+                overflow: elide;
+            }
+            Text {
+                text: item.path;
+                font-size: 9px;
+                font-family: "IBM Plex Mono";
+                color: Theme.faint;
+                horizontal-alignment: left;
+                overflow: elide;
+            }
+        }
+
+        Text {
+            text: item.detail;
+            font-size: 9px;
+            font-family: "IBM Plex Mono";
+            color: item.state == "error" ? Theme.danger
+                : item.state == "changed" ? Theme.ok
+                : Theme.muted;
+            vertical-alignment: center;
+            horizontal-alignment: right;
+            overflow: elide;
+        }
+    }
+
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+}
+
+export component BulkView inherits Rectangle {
+    in-out property <string> folder: "";
+    in-out property <bool> recursive: true;
+    in-out property <string> filters: "exe;dll;sys";
+    in-out property <string> find: "";
+    in-out property <bool> hex-find: true;
+    in-out property <string> replace: "";
+    in-out property <string> status: "Choose a folder, enter a byte pattern, then Scan.";
+    in-out property <bool> busy: false;
+    in-out property <bool> scanned: false;
+    in-out property <bool> has-results: false;
+    in-out property <[BulkRow]> rows: [];
+
+    callback pick-folder();
+    callback toggle-recursive();
+    callback scan();
+    callback apply();
+    callback open-result(string);
+
+    background: Theme.canvas;
+
+    VerticalLayout {
+        spacing: 0px;
+
+        Rectangle {
+            height: 46px;
+            background: Theme.surface;
+
+            Rectangle {
+                y: parent.height - 1px;
+                width: parent.width;
+                height: 1px;
+                background: Theme.rule;
+            }
+
+            HorizontalLayout {
+                x: 14px;
+                width: parent.width - 28px;
+                height: parent.height;
+                spacing: 8px;
+                cross-axis-alignment: center;
+
+                Text {
+                    text: "Bulk replacer";
+                    font-size: 13px;
+                    font-weight: 600;
+                    color: Theme.ink;
+                    vertical-alignment: center;
+                }
+                Rectangle {
+                    width: 122px;
+                    height: 20px;
+                    border-radius: 10px;
+                    background: Theme.surface-2;
+
+                    Text {
+                        text: "folder-wide · backups";
+                        font-size: 9px;
+                        font-family: "IBM Plex Mono";
+                        color: Theme.muted;
+                        horizontal-alignment: center;
+                        vertical-alignment: center;
+                    }
+                }
+                Rectangle { horizontal-stretch: 1; }
+                Text {
+                    text: "Hex or UTF-8 patterns · non-overlapping matches";
+                    font-size: 9px;
+                    color: Theme.faint;
+                    vertical-alignment: center;
+                }
+            }
+        }
+
+        VerticalLayout {
+            padding: 14px;
+            spacing: 10px;
+
+            Rectangle {
+                height: 92px;
+                background: Theme.surface;
+                border-radius: 6px;
+                border-width: 1px;
+                border-color: Theme.rule;
+
+                VerticalLayout {
+                    padding: 10px;
+                    spacing: 6px;
+
+                    Text {
+                        text: "SOURCE FOLDER";
+                        font-size: 9px;
+                        font-weight: 600;
+                        letter-spacing: 0.5px;
+                        color: Theme.faint;
+                        horizontal-alignment: left;
+                    }
+
+                    HorizontalLayout {
+                        spacing: 8px;
+                        cross-axis-alignment: center;
+
+                        Rectangle {
+                            horizontal-stretch: 1;
+                            height: 26px;
+                            border-radius: 4px;
+                            background: Theme.canvas;
+                            border-width: 1px;
+                            border-color: Theme.rule;
+
+                            Text {
+                                x: 8px;
+                                width: parent.width - 16px;
+                                text: root.folder == "" ? "No folder selected" : root.folder;
+                                font-size: 10px;
+                                font-family: "IBM Plex Mono";
+                                color: root.folder == "" ? Theme.faint : Theme.ink-2;
+                                vertical-alignment: center;
+                                overflow: elide;
+                            }
+                        }
+
+                        SmallButton {
+                            label: "Choose folder";
+                            enabled: !busy;
+                            clicked => { root.pick-folder(); }
+                        }
+                    }
+
+                    HorizontalLayout {
+                        spacing: 8px;
+                        cross-axis-alignment: center;
+
+                        Rectangle {
+                            width: 64px;
+                            height: 20px;
+                            border-radius: 10px;
+                            background: root.recursive ? Theme.accent-soft : Theme.canvas;
+                            border-width: 1px;
+                            border-color: root.recursive ? Theme.accent : Theme.rule;
+
+                            Text {
+                                text: root.recursive ? "Recursive" : "Top level";
+                                font-size: 9px;
+                                color: root.recursive ? Theme.accent : Theme.muted;
+                                horizontal-alignment: center;
+                                vertical-alignment: center;
+                            }
+                            TouchArea {
+                                mouse-cursor: pointer;
+                                clicked => { root.toggle-recursive(); }
+                            }
+                        }
+
+                        Text {
+                            text: "Extensions";
+                            font-size: 10px;
+                            color: Theme.muted;
+                            vertical-alignment: center;
+                        }
+
+                        Rectangle {
+                            width: 170px;
+                            height: 24px;
+                            border-radius: 4px;
+                            background: Theme.canvas;
+                            border-width: 1px;
+                            border-color: Theme.rule;
+
+                            TextInput {
+                                x: 7px;
+                                width: parent.width - 14px;
+                                height: parent.height;
+                                text <=> root.filters;
+                                color: Theme.ink;
+                                font-size: 10px;
+                                font-family: "IBM Plex Mono";
+                                vertical-alignment: center;
+                                single-line: true;
+                            }
+                        }
+
+                        Text {
+                            text: "exe;dll;sys. Leave empty for every file";
+                            font-size: 9px;
+                            color: Theme.faint;
+                            vertical-alignment: center;
+                        }
+
+                        Rectangle { horizontal-stretch: 1; }
+                    }
+                }
+            }
+
+            Rectangle {
+                height: 112px;
+                background: Theme.surface;
+                border-radius: 6px;
+                border-width: 1px;
+                border-color: Theme.rule;
+
+                VerticalLayout {
+                    padding: 10px;
+                    spacing: 6px;
+
+                    Text {
+                        text: "PATTERN";
+                        font-size: 9px;
+                        font-weight: 600;
+                        letter-spacing: 0.5px;
+                        color: Theme.faint;
+                        horizontal-alignment: left;
+                    }
+
+                    HorizontalLayout {
+                        spacing: 8px;
+                        cross-axis-alignment: center;
+
+                        Text {
+                            text: "Find";
+                            width: 36px;
+                            font-size: 10px;
+                            color: Theme.muted;
+                            vertical-alignment: center;
+                        }
+                        Rectangle {
+                            horizontal-stretch: 1;
+                            height: 26px;
+                            border-radius: 4px;
+                            background: Theme.canvas;
+                            border-width: 1px;
+                            border-color: Theme.rule;
+
+                            TextInput {
+                                x: 8px;
+                                width: parent.width - 16px;
+                                height: parent.height;
+                                text <=> root.find;
+                                color: Theme.ink;
+                                font-size: 10px;
+                                font-family: "IBM Plex Mono";
+                                vertical-alignment: center;
+                                single-line: true;
+                            }
+                        }
+
+                        Rectangle {
+                            width: 58px;
+                            height: 26px;
+                            border-radius: 4px;
+                            background: root.hex-find ? Theme.accent-soft : Theme.canvas;
+                            border-width: 1px;
+                            border-color: root.hex-find ? Theme.accent : Theme.rule;
+
+                            Text {
+                                text: "Hex";
+                                font-size: 10px;
+                                font-family: "IBM Plex Mono";
+                                color: root.hex-find ? Theme.accent : Theme.muted;
+                                horizontal-alignment: center;
+                                vertical-alignment: center;
+                            }
+                            TouchArea {
+                                mouse-cursor: pointer;
+                                clicked => { root.hex-find = !root.hex-find; }
+                            }
+                        }
+                    }
+
+                    HorizontalLayout {
+                        spacing: 8px;
+                        cross-axis-alignment: center;
+
+                        Text {
+                            text: "Replace";
+                            width: 36px;
+                            font-size: 10px;
+                            color: Theme.muted;
+                            vertical-alignment: center;
+                        }
+                        Rectangle {
+                            horizontal-stretch: 1;
+                            height: 26px;
+                            border-radius: 4px;
+                            background: Theme.canvas;
+                            border-width: 1px;
+                            border-color: Theme.rule;
+
+                            TextInput {
+                                x: 8px;
+                                width: parent.width - 16px;
+                                height: parent.height;
+                                text <=> root.replace;
+                                color: Theme.ink;
+                                font-size: 10px;
+                                font-family: "IBM Plex Mono";
+                                vertical-alignment: center;
+                                single-line: true;
+                            }
+                        }
+                        Text {
+                            text: root.hex-find ? "4D 5A or 4D5A" : "UTF-8 bytes";
+                            width: 92px;
+                            font-size: 9px;
+                            font-family: "IBM Plex Mono";
+                            color: Theme.faint;
+                            vertical-alignment: center;
+                            horizontal-alignment: right;
+                        }
+                    }
+
+                    Text {
+                        text: "Every file is backed up as “name original.ext” before its first write. Scan never touches the disk.";
+                        font-size: 9px;
+                        color: Theme.faint;
+                        horizontal-alignment: left;
+                    }
+                }
+            }
+
+            HorizontalLayout {
+                spacing: 8px;
+                cross-axis-alignment: center;
+
+                SmallButton {
+                    label: "Scan";
+                    enabled: !busy && folder != "";
+                    clicked => { root.scan(); }
+                }
+                SmallButton {
+                    label: busy ? "Working…" : "Replace all";
+                    primary: true;
+                    enabled: !busy && has-results;
+                    clicked => { root.apply(); }
+                }
+                Text {
+                    text: status;
+                    font-size: 10px;
+                    font-family: "IBM Plex Mono";
+                    color: busy ? Theme.accent : Theme.muted;
+                    vertical-alignment: center;
+                    overflow: elide;
+                    horizontal-stretch: 1;
+                }
+            }
+
+            Rectangle {
+                vertical-stretch: 1;
+                background: Theme.surface;
+                border-radius: 6px;
+                border-width: 1px;
+                border-color: Theme.rule;
+
+                if !has-results && !scanned: VerticalLayout {
+                    alignment: center;
+                    spacing: 6px;
+
+                    Text {
+                        text: "No scan yet";
+                        font-size: 12px;
+                        color: Theme.muted;
+                        horizontal-alignment: center;
+                    }
+                    Text {
+                        text: "Pick a folder, enter a pattern, then press Scan.";
+                        font-size: 10px;
+                        color: Theme.faint;
+                        horizontal-alignment: center;
+                    }
+                }
+
+                if !has-results && scanned: VerticalLayout {
+                    alignment: center;
+                    spacing: 6px;
+
+                    Text {
+                        text: "No matches";
+                        font-size: 12px;
+                        color: Theme.muted;
+                        horizontal-alignment: center;
+                    }
+                    Text {
+                        text: "Try another pattern or folder.";
+                        font-size: 10px;
+                        color: Theme.faint;
+                        horizontal-alignment: center;
+                    }
+                }
+
+                if has-results: VerticalLayout {
+                    spacing: 0px;
+
+                    Rectangle {
+                        height: 24px;
+                        background: Theme.surface-2;
+
+                        Text {
+                            x: 12px;
+                            text: "FILE";
+                            font-size: 9px;
+                            font-weight: 600;
+                            letter-spacing: 0.5px;
+                            color: Theme.faint;
+                            vertical-alignment: center;
+                        }
+                        Text {
+                            x: parent.width - 180px;
+                            width: 168px;
+                            text: "RESULT";
+                            font-size: 9px;
+                            font-weight: 600;
+                            letter-spacing: 0.5px;
+                            color: Theme.faint;
+                            horizontal-alignment: right;
+                            vertical-alignment: center;
+                        }
+                    }
+
+                    ListView {
+                        for row in root.rows: BulkRowView {
+                            item: row;
+                            clicked => { root.open-result(row.path); }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

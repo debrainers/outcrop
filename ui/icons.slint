@@ -1,0 +1,154 @@
+import { Theme } from "theme.slint";
+
+// Path data adapted from Lucide (https://lucide.dev), ISC licensed.
+// Lucide uses a 24x24 view box; the components below keep the 18px default
+// footprint and scale the 2px stroke with the view box.
+component BaseIcon inherits Path {
+    in property <brush> tint: Theme.muted;
+    width: 18px;
+    height: 18px;
+    viewbox-width: 24;
+    viewbox-height: 24;
+    stroke: tint;
+    stroke-width: 2px;
+    stroke-line-cap: LineCap.round;
+    stroke-line-join: LineJoin.round;
+    fill: transparent;
+    anti-alias: true;
+}
+
+export component IconHex inherits BaseIcon {
+    commands: "M14 14H18V20H14Z M6 4H10V10H6Z M6 20H10 M14 10H18 M6 14H8V20 M14 4H16V10";
+}
+
+export component IconLayers inherits BaseIcon {
+    commands: "M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12 M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17";
+}
+
+export component IconMerge inherits BaseIcon {
+    commands: "M8 6l4-4 4 4 M12 2v10.3a4 4 0 0 1-1.172 2.872L4 22 M20 22l-5-5";
+}
+
+export component IconDoc inherits BaseIcon {
+    commands: "M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z M14 2v5a1 1 0 0 0 1 1h5 M10 9H8 M16 13H8 M16 17H8";
+}
+
+export component IconFolder inherits BaseIcon {
+    commands: "M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z";
+}
+
+export component IconSave inherits BaseIcon {
+    commands: "M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7 M7 3v4a1 1 0 0 0 1 1h7";
+}
+
+export component IconUndo inherits BaseIcon {
+    commands: "M9 14 4 9l5-5 M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11";
+}
+
+export component IconRedo inherits BaseIcon {
+    commands: "m15 14 5-5-5-5 M20 9H9.5A5.5 5.5 0 0 0 4 14.5A5.5 5.5 0 0 0 9.5 20H13";
+}
+
+export component IconSearch inherits BaseIcon {
+    commands: "m21 21-4.34-4.34 M19 11A8 8 0 1 0 3 11A8 8 0 1 0 19 11Z";
+}
+
+export component IconClose inherits BaseIcon {
+    commands: "M18 6 6 18 M6 6l12 12";
+}
+
+export component IconMinimize inherits BaseIcon {
+    commands: "M5 12h14";
+}
+
+export component IconMaximize inherits BaseIcon {
+    commands: "M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z";
+}
+
+export component IconRestore inherits BaseIcon {
+    commands: "M10 8H20a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H10a2 2 0 0 1-2-2V10a2 2 0 0 1 2-2Z M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2";
+}
+
+export component IconSun inherits BaseIcon {
+    commands: "M8 12A4 4 0 1 0 16 12A4 4 0 1 0 8 12Z M12 2v2 M12 20v2 M4.93 4.93l1.41 1.41 M17.66 17.66l1.41 1.41 M2 12h2 M20 12h2 M6.34 17.66l-1.41 1.41 M19.07 4.93l-1.41 1.41";
+}
+
+export component IconMoon inherits BaseIcon {
+    commands: "M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401";
+}
+
+export component IconInfo inherits BaseIcon {
+    commands: "M22 12A10 10 0 1 0 2 12A10 10 0 1 0 22 12Z M12 16v-4 M12 8h.01";
+}
+
+export component IconChevron inherits BaseIcon {
+    commands: "m9 18 6-6-6-6";
+}
+
+export component IconChevronDown inherits BaseIcon {
+    commands: "m6 9 6 6 6-6";
+}
+
+export component IconChevronLeft inherits BaseIcon {
+    commands: "m15 18-6-6 6-6";
+}
+
+export component IconArrowRight inherits BaseIcon {
+    commands: "M5 12h14 m-7-7 7 7-7 7";
+}
+
+export component IconPlus inherits BaseIcon {
+    commands: "M5 12h14 M12 5v14";
+}
+
+export component IconTrash inherits BaseIcon {
+    commands: "M10 11v6 M14 11v6 M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6 M3 6h18 M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2";
+}
+
+export component IconDownload inherits BaseIcon {
+    commands: "M12 15V3 M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4 M7 10l5 5 5-5";
+}
+
+export component IconCopy inherits BaseIcon {
+    commands: "M10 8H20a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H10a2 2 0 0 1-2-2V10a2 2 0 0 1 2-2Z M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2";
+}
+
+export component IconExternal inherits BaseIcon {
+    commands: "M15 3h6v6 M10 14 21 3 M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6";
+}
+
+export component IconReplace inherits BaseIcon {
+    commands: "M17 2l4 4-4 4 M3 11v-1a4 4 0 0 1 4-4h14 M7 22l-4-4 4-4 M21 13v1a4 4 0 0 1-4 4H3";
+}
+
+export component IconCheck inherits BaseIcon {
+    commands: "M20 6 9 17l-5-5";
+}
+
+export component IconWarning inherits BaseIcon {
+    commands: "m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3 M12 9v4 M12 17h.01";
+}
+
+export component IconFile inherits BaseIcon {
+    commands: "M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z M14 2v5a1 1 0 0 0 1 1h5";
+}
+
+export component IconImage inherits BaseIcon {
+    commands: "M4 4H20V20H4Z M4 17L9 12L13 16L16 13L20 17 M8 8H8.01";
+}
+
+export component IconText inherits BaseIcon {
+    commands: "M5 4H19V8 M12 4V20 M8 20H16";
+}
+
+export component IconCode inherits BaseIcon {
+    commands: "M8 7L3 12L8 17 M16 7L21 12L16 17 M14 4L10 20";
+}
+
+export component IconFont inherits BaseIcon {
+    commands: "M5 20L12 4L19 20 M8 14H16";
+}
+
+export component IconGlobe inherits BaseIcon {
+    commands: "M22 12A10 10 0 1 0 2 12A10 10 0 1 0 22 12Z M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20 M2 12h20";
+}

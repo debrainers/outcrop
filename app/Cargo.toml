@@ -1,0 +1,31 @@
+[package]
+name = "outcrop"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "A native Windows PE hex and resource editor"
+
+[dependencies]
+outcrop-core = { path = "../core" }
+slint = { version = "1.19.1", default-features = false, features = [
+    "std",
+    "compat-1-2",
+    "backend-winit",
+    "renderer-software",
+    "accessibility",
+    "unstable-winit-030",
+] }
+rfd = "0.15"
+arboard = "3"
+base64 = "0.22"
+image = { version = "0.25", default-features = false, features = ["png"] }
+
+[build-dependencies]
+slint-build = "1.19.1"
+winres = "0.1"
+
+[[bin]]
+name = "outcrop"
+path = "src/main.rs"

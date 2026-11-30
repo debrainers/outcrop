@@ -1,0 +1,156 @@
+export struct HexLine {
+    index: int,
+    start: int,
+    offset: string,
+    hex: string,
+    ascii: string,
+    hex-bytes: [string],
+    text-bytes: [string],
+    gap: bool,
+    gap-text: string,
+    section: string,
+    section-color: color,
+    sectioned: bool,
+}
+
+export struct ResourceField {
+    key: string,
+    label: string,
+    value: string,
+}
+
+export struct SectionRow {
+    name: string,
+    start: int,
+    end: int,
+    size: int,
+    color: color,
+    detail: string,
+    band-y: length,
+    band-h: length,
+}
+
+export struct RecentRow {
+    name: string,
+    path: string,
+    kind: string,
+}
+
+export struct ResourceRow {
+    key: string,
+    label: string,
+    detail: string,
+    depth: int,
+    expanded: bool,
+    leaf: bool,
+    count: int,
+    kind: int,
+}
+
+export struct BulkRow {
+    name: string,
+    path: string,
+    detail: string,
+    state: string,
+}
+
+export struct DataRow {
+    label: string,
+    value: string,
+}
+
+export global Theme {
+    in-out property <bool> dark: true;
+
+    out property <color> canvas: dark ? #131514 : #F2F0EA;
+    out property <color> surface: dark ? #1A1D1B : #FAF9F5;
+    out property <color> surface-2: dark ? #222623 : #ECE9E1;
+    out property <color> ink: dark ? #E9E7E0 : #1B1D1B;
+    out property <color> ink-2: dark ? #B7BBB5 : #4C514D;
+    out property <color> muted: dark ? #8B908A : #777C77;
+    out property <color> faint: dark ? #5D635E : #A6AAA4;
+    out property <color> rule: dark ? #2B302D : #DCD8CE;
+    out property <color> rule-strong: dark ? #3A403C : #C7C2B6;
+    out property <color> accent: dark ? #77B7AA : #1E5B53;
+    out property <color> accent-hover: dark ? #8CC7BA : #174C45;
+    out property <color> accent-ink: dark ? #10201D : #FFFFFF;
+    out property <color> accent-soft: dark ? #1F322E : #DDEAE6;
+    out property <color> selection: dark ? #2F5D54 : #B9DBD3;
+    out property <color> selection-ink: dark ? #F4FFFC : #0C1F1B;
+    out property <color> selection-edge: dark ? #74BFAF : #2B6F63;
+    out property <color> cursor-fill: dark ? #77B7AA : #1E5B53;
+    out property <color> cursor-ink: dark ? #10201D : #FFFFFF;
+    out property <color> danger: dark ? #D98372 : #A33A2B;
+    out property <color> warn: dark ? #D3A75E : #8A621F;
+    out property <color> row-a: dark ? #171A18 : #F7F5F0;
+    out property <color> row-b: dark ? #1A1D1B : #F1EEE7;
+    out property <color> row-hover: dark ? #212622 : #E7E4DB;
+    out property <color> code-bg: dark ? #101211 : #E9E6DE;
+    out property <color> overlay: dark ? #00000099 : #1B1D1B66;
+    out property <color> shadow: dark ? #00000066 : #1B1D1B1F;
+
+    out property <color> hex-offset: dark ? #7FA6C9 : #2E5E86;
+    out property <color> hex-zero: dark ? #4E5751 : #A9AFA8;
+    out property <color> hex-ff: dark ? #D98372 : #A33A2B;
+    out property <color> hex-print: dark ? #8FBF9F : #2F6B4F;
+    out property <color> hex-dot: dark ? #59605B : #B4B8B2;
+    out property <color> hex-group: dark ? #333A35 : #D3CFC4;
+    out property <color> ok: dark ? #7FBF8F : #2F7A47;
+
+    out property <color> sec-headers: dark ? #7F847E : #8B8E88;
+    out property <color> sec-code: dark ? #D3A45C : #B57B2E;
+    out property <color> sec-data: dark ? #6FA0BF : #477A99;
+    out property <color> sec-rsrc: dark ? #C47E68 : #9C5541;
+    out property <color> sec-reloc: dark ? #9AA968 : #74823F;
+    out property <color> sec-other: dark ? #A79BC0 : #82759B;
+
+    out property <length> char-w: 8.25px;
+    out property <length> hex-row-h: 22px;
+    out property <length> rail-w: 60px;
+    out property <length> inspector-w: 272px;
+    out property <length> title-h: 40px;
+    out property <length> toolbar-h: 38px;
+    out property <length> status-h: 24px;
+    out property <length> radius: 5px;
+}
+
+export component SmallButton inherits Rectangle {
+    in property <string> label: "";
+    in property <bool> enabled: true;
+    in property <bool> danger: false;
+    in property <bool> primary: false;
+    callback clicked();
+
+    height: 26px;
+    border-radius: 5px;
+    background: !enabled ? transparent
+        : primary ? (touch.has-hover ? Theme.accent-hover : Theme.accent)
+        : (touch.has-hover ? Theme.surface-2 : transparent);
+    border-width: primary ? 0px : 1px;
+    border-color: danger ? Theme.danger : Theme.rule;
+
+    HorizontalLayout {
+        padding-left: 9px;
+        padding-right: 9px;
+        alignment: center;
+        cross-axis-alignment: center;
+        Text {
+            text: root.label;
+            font-size: 11px;
+            font-weight: 500;
+            color: !root.enabled ? Theme.faint
+                : root.primary ? Theme.accent-ink
+                : root.danger ? Theme.danger
+                : Theme.ink-2;
+            vertical-alignment: center;
+        }
+    }
+
+    touch := TouchArea {
+        enabled: root.enabled;
+        accessible-role: AccessibleRole.button;
+        accessible-label: root.label;
+        mouse-cursor: root.enabled ? pointer : default;
+        clicked => { root.clicked(); }
+    }
+}
