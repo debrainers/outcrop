@@ -370,6 +370,7 @@ struct AppState {
     search_signature: String,
     search_truncated: bool,
     strings: Vec<outcrop_core::ExtractedString>,
+    strings_limit: usize,
     selected_string: Option<u64>,
     selected_strings: HashSet<u64>,
     strings_visible: Vec<u64>,
@@ -407,6 +408,7 @@ impl Default for AppState {
             search_signature: String::new(),
             search_truncated: false,
             strings: Vec::new(),
+            strings_limit: 20_000,
             selected_string: None,
             selected_strings: HashSet::new(),
             strings_visible: Vec::new(),
@@ -509,7 +511,7 @@ impl Ctx {
             state.sel_start = None;
             state.sel_end = None;
             state.pending_high = false;
-                state.pending_high_changed = false;
+            state.pending_high_changed = false;
             state.hashes = None;
             state.resources = None;
             state.resource_expanded.clear();
@@ -522,6 +524,7 @@ impl Ctx {
             state.selected_strings.clear();
             state.strings_visible.clear();
             state.strings_model = None;
+            state.strings_limit = 20_000;
             state.focus_start = None;
             state.focus_end = None;
             state.drag_anchor = None;
@@ -531,6 +534,15 @@ impl Ctx {
         ui.set_has_file(true);
         ui.set_view(0);
         ui.set_scroll_y(0.0);
+        ui.set_string_rows(ModelRc::new(VecModel::from(Vec::<StringRow>::new())));
+        ui.set_string_count(0);
+        ui.set_string_scanned(false);
+        ui.set_string_truncated(false);
+        ui.set_string_status("".into());
+        ui.set_string_filter("".into());
+        ui.set_string_selected_offset(-1);
+        ui.set_string_selected_offsets(ModelRc::new(VecModel::from(Vec::<i32>::new())));
+        ui.set_string_replace_hint("".into());
         self.refresh_props();
         self.refresh_resources(true);
         self.refresh_pe_view();
@@ -583,7 +595,7 @@ impl Ctx {
             state.sel_start = None;
             state.sel_end = None;
             state.pending_high = false;
-                state.pending_high_changed = false;
+            state.pending_high_changed = false;
             state.hashes = None;
             state.resources = None;
             state.resource_expanded.clear();
@@ -597,6 +609,7 @@ impl Ctx {
             state.selected_strings.clear();
             state.strings_visible.clear();
             state.strings_model = None;
+            state.strings_limit = 20_000;
             state.focus_start = None;
             state.focus_end = None;
             state.drag_anchor = None;
@@ -620,9 +633,11 @@ impl Ctx {
         ui.set_string_rows(ModelRc::new(VecModel::from(Vec::<StringRow>::new())));
         ui.set_string_count(0);
         ui.set_string_scanned(false);
+        ui.set_string_truncated(false);
         ui.set_string_status("".into());
         ui.set_string_filter("".into());
         ui.set_string_selected_offset(-1);
+        ui.set_string_selected_offsets(ModelRc::new(VecModel::from(Vec::<i32>::new())));
         ui.set_string_replace("".into());
         ui.set_string_replace_hint("".into());
         ui.set_focus_start(-1);
@@ -657,7 +672,7 @@ impl Ctx {
 
     fn close_window(&self) {
         if self.confirm_discard() {
-            let _ = slint::quit_event_loop();
+            std::process::exit(0);
         }
     }
 
@@ -823,7 +838,7 @@ impl Ctx {
             state.sel_start = Some(0);
             state.sel_end = Some(len);
             state.pending_high = false;
-                state.pending_high_changed = false;
+            state.pending_high_changed = false;
         }
         self.apply_selection();
     }
@@ -861,30 +876,43 @@ impl Ctx {
             self.toast("The selection is empty.");
             return;
         }
-        let offset = format!("0x{start:08X}");
+        let offset = format!("0x{start:08X} to 0x{:08X}", end - 1);
         let hex = bytes
             .iter()
             .map(|byte| format!("{byte:02X}"))
             .collect::<Vec<_>>()
             .join(" ");
-        let text = selection_text(&bytes);
+        let rows = selection_hex_rows(&bytes, start);
         let output = match mode {
             0 => offset,
             1 => hex,
-            2 => text.unwrap_or_else(|| hex.clone()),
-            3 => format!("{offset}: {hex}"),
-            4 => match text {
-                Some(text) => format!("{offset}: {text}"),
-                None => format!("{offset}: {hex}"),
+            2 => match selection_text(&bytes) {
+                Some(text) => text,
+                None => {
+                    self.toast("No readable text in the selection.");
+                    return;
+                }
             },
-            5 => match text {
-                Some(text) => format!("{hex}  {text}"),
-                None => hex,
-            },
-            6 => match text {
-                Some(text) => format!("{offset}: {hex}  {text}"),
-                None => format!("{offset}: {hex}"),
-            },
+            3 => rows
+                .iter()
+                .map(|(row, hex, _)| format!("0x{row:08X}  {hex}"))
+                .collect::<Vec<_>>()
+                .join("\n"),
+            4 => rows
+                .iter()
+                .map(|(row, _, ascii)| format!("0x{row:08X}  {ascii}"))
+                .collect::<Vec<_>>()
+                .join("\n"),
+            5 => rows
+                .iter()
+                .map(|(_, hex, ascii)| format!("{hex}  {ascii}"))
+                .collect::<Vec<_>>()
+                .join("\n"),
+            6 => rows
+                .iter()
+                .map(|(row, hex, ascii)| format!("0x{row:08X}  {hex}  {ascii}"))
+                .collect::<Vec<_>>()
+                .join("\n"),
             _ => hex,
         };
         self.copy_text(output);
@@ -1326,7 +1354,7 @@ impl Ctx {
                 state.sel_start = Some(next);
                 state.sel_end = Some(next + 1);
                 state.pending_high = false;
-                state.pending_high_changed = false;
+            state.pending_high_changed = false;
             } else {
                 state.anchor = cursor;
                 state.sel_start = Some(cursor);
@@ -2356,6 +2384,24 @@ impl Ctx {
     // PE view
     // -----------------------------------------------------------------------
 
+    fn detection_rows(&self, pe: Option<&PeSummary>) -> Vec<DetectionRow> {
+        self.session
+            .borrow()
+            .detect(pe)
+            .map(|report| {
+                report
+                    .fields
+                    .into_iter()
+                    .map(|field| DetectionRow {
+                        label: field.label.into(),
+                        value: field.value.into(),
+                        detail: field.detail.into(),
+                    })
+                    .collect()
+            })
+            .unwrap_or_default()
+    }
+
     fn refresh_pe_view(&self) {
         let Some(ui) = self.ui() else {
             return;
@@ -2364,6 +2410,8 @@ impl Ctx {
         let Some(pe) = state.pe.as_ref() else {
             drop(state);
             clear_pe_props(&ui);
+            let detection = self.detection_rows(None);
+            ui.set_pe_detection(ModelRc::new(VecModel::from(detection)));
             return;
         };
         let dark = state.theme_dark;
@@ -2462,6 +2510,7 @@ impl Ctx {
         let signed = pe.has_signature;
         let dotnet = pe.is_dotnet;
         let dll = pe.is_dll;
+        let detection = self.detection_rows(Some(pe));
         drop(state);
 
         ui.set_pe_format(format.into());
@@ -2481,6 +2530,7 @@ impl Ctx {
         ui.set_pe_directories(ModelRc::new(VecModel::from(directories)));
         ui.set_pe_imports(ModelRc::new(VecModel::from(imports)));
         ui.set_pe_exports(ModelRc::new(VecModel::from(exports)));
+        ui.set_pe_detection(ModelRc::new(VecModel::from(detection)));
     }
 
     // -----------------------------------------------------------------------
@@ -3087,6 +3137,21 @@ impl Ctx {
     }
 
     fn strings_scan(&self) {
+        let limit = self.state.borrow().strings_limit;
+        self.strings_scan_with_limit(limit);
+    }
+
+    fn strings_scan_more(&self) {
+        let limit = self
+            .state
+            .borrow()
+            .strings_limit
+            .saturating_add(20_000)
+            .min(2_000_000);
+        self.strings_scan_with_limit(limit);
+    }
+
+    fn strings_scan_with_limit(&self, limit: usize) {
         let Some(ui) = self.ui() else {
             return;
         };
@@ -3094,11 +3159,15 @@ impl Ctx {
             min_length: ui.get_string_min().clamp(1, 4096) as usize,
             ascii: ui.get_string_ascii(),
             utf16: ui.get_string_utf16(),
-            limit: 20_000,
+            limit,
         };
         match self.session.borrow().strings(&options) {
             Ok(found) => {
-                self.state.borrow_mut().strings = found;
+                {
+                    let mut state = self.state.borrow_mut();
+                    state.strings = found;
+                    state.strings_limit = limit;
+                }
                 ui.set_string_scanned(true);
                 self.strings_refresh();
             }
@@ -3114,7 +3183,7 @@ impl Ctx {
         };
         let filter = ui.get_string_filter().to_lowercase();
         let min = ui.get_string_min();
-        let (rows, total, selected_offsets, primary) = {
+        let (rows, total, selected_offsets, primary, limit) = {
             let mut state = self.state.borrow_mut();
             let mut visible = Vec::new();
             let rows = state
@@ -3143,14 +3212,15 @@ impl Ctx {
                 .filter(|offset| state.selected_strings.contains(offset))
                 .or_else(|| offsets.first().copied());
             state.selected_string = primary;
-            (rows, state.strings.len(), offsets, primary)
+            (rows, state.strings.len(), offsets, primary, state.strings_limit)
         };
         let shown = rows.len();
+        let truncated = total >= limit;
         let status = if total == 0 {
             "No readable runs at this minimum length.".to_string()
         } else if filter.is_empty() {
-            if total >= 20_000 {
-                format!("{total} runs · scan limit reached · filter to narrow")
+            if truncated {
+                format!("{total} runs · scan limit {limit} reached · Scan more for the rest")
             } else {
                 format!("{total} runs · min {min} chars")
             }
@@ -3169,6 +3239,7 @@ impl Ctx {
         )));
         ui.set_string_count(shown as i32);
         ui.set_string_status(status.into());
+        ui.set_string_truncated(truncated);
         self.update_strings_replace_hint(&ui, primary);
     }
 
@@ -4153,42 +4224,78 @@ fn string_matches(item: &outcrop_core::ExtractedString, filter: &str) -> bool {
 
 /// Decode a selected byte run for the clipboard. UTF-16LE is detected by its
 /// NUL-interleaved layout, which is how most Windows resources store text.
+/// Anything with control bytes or invalid text is rejected instead of being
+/// pasted as replacement characters.
 fn selection_text(bytes: &[u8]) -> Option<String> {
-    let utf16 = bytes.len() >= 4 && bytes.len() % 2 == 0 && {
-        let pairs = bytes.chunks_exact(2).count();
-        let units = bytes
-            .chunks_exact(2)
-            .map(|pair| u16::from_le_bytes([pair[0], pair[1]]))
-            .collect::<Vec<_>>();
-        let printable = units
+    if bytes.len() >= 4 && bytes.len() % 2 == 0 {
+        let pairs = bytes.chunks_exact(2).collect::<Vec<_>>();
+        let units = pairs
             .iter()
-            .filter(|unit| {
-                let value = **unit;
-                value == b'\t' as u16
-                    || value == b'\n' as u16
-                    || value == b'\r' as u16
-                    || (0x20..=0x7E).contains(&value)
-                    || value >= 0xA0
-            })
-            .count();
-        let high_nul = bytes.chunks_exact(2).filter(|pair| pair[1] == 0).count();
-        printable * 10 >= pairs * 7 && high_nul * 10 >= pairs * 5
-    };
-    if utf16 {
-        let units = bytes
-            .chunks_exact(2)
             .map(|pair| u16::from_le_bytes([pair[0], pair[1]]))
             .collect::<Vec<_>>();
-        let text = String::from_utf16_lossy(&units);
-        let text = text.trim_end_matches('\0').to_string();
-        if !text.is_empty() {
-            return Some(text);
+        let trimmed_len = units
+            .iter()
+            .rposition(|unit| *unit != 0)
+            .map(|index| index + 1)
+            .unwrap_or(0);
+        if trimmed_len >= 2 {
+            let text_units = &units[..trimmed_len];
+            let printable = text_units.iter().all(|unit| text_unit(*unit));
+            let high_nul = pairs[..trimmed_len]
+                .iter()
+                .filter(|pair| pair[1] == 0)
+                .count();
+            if printable && high_nul * 4 >= trimmed_len * 3 {
+                if let Ok(text) = String::from_utf16(text_units) {
+                    if !text.trim().is_empty() {
+                        return Some(text);
+                    }
+                }
+            }
         }
     }
-    let text = String::from_utf8_lossy(bytes)
-        .trim_end_matches('\0')
-        .to_string();
-    if text.is_empty() { None } else { Some(text) }
+
+    let text = std::str::from_utf8(bytes).ok()?.trim_end_matches('\0');
+    if text.trim().is_empty() {
+        return None;
+    }
+    let printable = text.chars().all(|ch| {
+        ch == '\t'
+            || ch == '\n'
+            || ch == '\r'
+            || (!ch.is_control() && ch != '\u{FFFD}')
+    });
+    printable.then(|| text.to_string())
+}
+
+fn text_unit(unit: u16) -> bool {
+    unit == b'\t' as u16
+        || unit == b'\n' as u16
+        || unit == b'\r' as u16
+        || (0x20..=0x7E).contains(&unit)
+        || unit >= 0xA0
+}
+
+/// One hex-view row per 16 bytes, with the hex column padded so the ASCII
+/// column lines up and the copied text reads the same way as the view.
+fn selection_hex_rows(bytes: &[u8], start: u64) -> Vec<(u64, String, String)> {
+    bytes
+        .chunks(ROW_BYTES as usize)
+        .enumerate()
+        .map(|(index, chunk)| {
+            let row = start + index as u64 * ROW_BYTES;
+            let hex = chunk
+                .iter()
+                .map(|byte| format!("{byte:02X}"))
+                .collect::<Vec<_>>()
+                .join(" ");
+            let ascii = chunk
+                .iter()
+                .map(|byte| printable_byte(*byte))
+                .collect::<String>();
+            (row, format!("{hex:<47}"), ascii)
+        })
+        .collect()
 }
 
 fn printable_byte(byte: u8) -> char {
@@ -4329,6 +4436,7 @@ fn clear_pe_props(ui: &AppWindow) {
     ui.set_pe_directories(ModelRc::new(VecModel::from(Vec::new())));
     ui.set_pe_imports(ModelRc::new(VecModel::from(Vec::new())));
     ui.set_pe_exports(ModelRc::new(VecModel::from(Vec::new())));
+    ui.set_pe_detection(ModelRc::new(VecModel::from(Vec::new())));
 }
 
 fn format_pe_time(timestamp: u32) -> String {
@@ -4882,27 +4990,6 @@ fn config_dir() -> PathBuf {
         .join("Outcrop")
 }
 
-/// Carry settings over from the pre-rename folder once. The old app stored
-/// recents, theme, and the nonsense threshold under `%APPDATA%\Basalt`.
-fn migrate_legacy_config() {
-    let current = config_dir();
-    let legacy = std::env::var_os("APPDATA")
-        .map(PathBuf::from)
-        .unwrap_or_else(|| PathBuf::from("."))
-        .join("Basalt");
-    if current == legacy || !legacy.is_dir() {
-        return;
-    }
-    let _ = std::fs::create_dir_all(&current);
-    for name in ["recent.txt", "theme.txt", "junk-min.txt"] {
-        let source = legacy.join(name);
-        let target = current.join(name);
-        if source.is_file() && !target.exists() {
-            let _ = std::fs::copy(source, target);
-        }
-    }
-}
-
 fn load_recents() -> Vec<PathBuf> {
     let path = config_dir().join("recent.txt");
     let Ok(contents) = std::fs::read_to_string(path) else {
@@ -4963,7 +5050,6 @@ fn save_junk_min(value: u64) {
 // ---------------------------------------------------------------------------
 
 fn main() -> Result<(), slint::PlatformError> {
-    migrate_legacy_config();
     slint::BackendSelector::new()
         .backend_name("winit".into())
         .select()?;
@@ -5279,6 +5365,10 @@ fn main() -> Result<(), slint::PlatformError> {
     }
     {
         let ctx = ctx.clone();
+        ui.on_strings_scan_more(move || ctx.strings_scan_more());
+    }
+    {
+        let ctx = ctx.clone();
         ui.on_strings_select(move |offset, shift, ctrl| {
             ctx.strings_select(offset, shift, ctrl)
         });
@@ -5367,18 +5457,6 @@ fn main() -> Result<(), slint::PlatformError> {
         let ctx = ctx.clone();
         ui.on_search_prev(move || ctx.search_step(-1));
     }
-    {
-        let ctx = ctx.clone();
-        ui.window().on_close_requested(move || {
-            if ctx.confirm_discard() {
-                let _ = slint::quit_event_loop();
-                slint::CloseRequestResponse::HideWindow
-            } else {
-                slint::CloseRequestResponse::KeepWindowShown
-            }
-        });
-    }
-
     ui.show()?;
 
     if let Some(path) = std::env::args_os().nth(1) {
@@ -5424,6 +5502,10 @@ fn main() -> Result<(), slint::PlatformError> {
                     ui.set_drag_hover(false);
                 }
                 winit_ctx.open_path(path.clone());
+                slint::winit_030::EventResult::PreventDefault
+            }
+            WindowEvent::CloseRequested => {
+                winit_ctx.close_window();
                 slint::winit_030::EventResult::PreventDefault
             }
             WindowEvent::KeyboardInput { event, .. }
@@ -5605,6 +5687,15 @@ mod tests {
         assert_eq!(selection_text(b"hello").as_deref(), Some("hello"));
         assert_eq!(selection_text(b"AB\0\0").as_deref(), Some("AB"));
         assert_eq!(selection_text(&[0, 0, 0, 0]), None);
+        assert_eq!(selection_text(b"AB\x01CD"), None);
+        assert_eq!(selection_text(&[0x1B, 0x00, 0x01, 0x7F]), None);
+
+        let rows = selection_hex_rows(&[0x41; 17], 0x10);
+        assert_eq!(rows.len(), 2);
+        assert_eq!(rows[0].0, 0x10);
+        assert_eq!(rows[1].0, 0x20);
+        assert_eq!(rows[0].1.len(), 47);
+        assert_eq!(rows[1].2, "A");
     }
 
     #[test]
@@ -5675,7 +5766,7 @@ mod tests {
         let second = dir.join("nested/second.exe");
         std::fs::write(&first, b"MZ....MZ").unwrap();
         std::fs::write(&second, b"no match").unwrap();
-        std::fs::write(dir.join("first original.exe"), b"MZ").unwrap();
+        std::fs::write(dir.join("first_original.exe"), b"MZ").unwrap();
 
         let find = parse_bulk_pattern("4D 5A", true).unwrap();
         let replace = parse_bulk_replacement("41 41", true).unwrap();
@@ -5686,14 +5777,14 @@ mod tests {
         assert_eq!(preview.files_matched, 1);
         assert_eq!(preview.total_matches, 2);
         assert_eq!(std::fs::read(&first).unwrap(), b"MZ....MZ");
-        assert!(!dir.join("first original (2).exe").exists());
+        assert!(!dir.join("first_original_2.exe").exists());
 
         let applied = bulk_replace(&files, &find, &replace, false);
         assert_eq!(applied.files_changed, 1);
         assert_eq!(applied.results[0].replaced, 2);
         assert_eq!(std::fs::read(&first).unwrap(), b"AA....AA");
         assert_eq!(std::fs::read(&second).unwrap(), b"no match");
-        assert_eq!(std::fs::read(dir.join("first original (2).exe")).unwrap(), b"MZ....MZ");
+        assert_eq!(std::fs::read(dir.join("first_original_2.exe")).unwrap(), b"MZ....MZ");
         std::fs::remove_dir_all(dir).unwrap();
     }
 }

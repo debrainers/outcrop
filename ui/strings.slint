@@ -148,11 +148,13 @@ export component StringsView inherits Rectangle {
     in-out property <string> filter: "";
     in property <string> status: "";
     in property <bool> scanned: false;
+    in property <bool> truncated: false;
     in property <[int]> selected-offsets: [];
     in-out property <string> replace-text: "";
     in property <string> replace-hint: "";
 
     callback scan();
+    callback scan-more();
     callback select(int, bool, bool);
     callback select-all();
     callback clear-selection();
@@ -302,6 +304,11 @@ export component StringsView inherits Rectangle {
                     label: "Scan";
                     primary: true;
                     clicked => { root.scan(); }
+                }
+
+                if root.truncated: SmallButton {
+                    label: "Scan more";
+                    clicked => { root.scan-more(); }
                 }
             }
         }

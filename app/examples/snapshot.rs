@@ -442,37 +442,37 @@ fn main() {
         BulkRow {
             name: "outcrop.exe".into(),
             path: "C:\\Build\\release\\outcrop.exe".into(),
-            detail: "1 replaced · backup outcrop original.exe".into(),
+            detail: "1 replaced · backup outcrop_original.exe".into(),
             state: "changed".into(),
         },
         BulkRow {
             name: "launcher.exe".into(),
             path: "C:\\Build\\release\\launcher.exe".into(),
-            detail: "1 replaced · backup launcher original.exe".into(),
+            detail: "1 replaced · backup launcher_original.exe".into(),
             state: "changed".into(),
         },
         BulkRow {
             name: "updater.exe".into(),
             path: "C:\\Build\\release\\updater.exe".into(),
-            detail: "1 replaced · backup updater original.exe".into(),
+            detail: "1 replaced · backup updater_original.exe".into(),
             state: "changed".into(),
         },
         BulkRow {
             name: "plugin.dll".into(),
             path: "C:\\Build\\release\\plugin.dll".into(),
-            detail: "1 replaced · backup plugin original.dll".into(),
+            detail: "1 replaced · backup plugin_original.dll".into(),
             state: "changed".into(),
         },
         BulkRow {
             name: "helper.dll".into(),
             path: "C:\\Build\\release\\helper.dll".into(),
-            detail: "1 replaced · backup helper original.dll".into(),
+            detail: "1 replaced · backup helper_original.dll".into(),
             state: "changed".into(),
         },
         BulkRow {
             name: "service.sys".into(),
             path: "C:\\Build\\release\\service.sys".into(),
-            detail: "1 replaced · backup service original.sys".into(),
+            detail: "1 replaced · backup service_original.sys".into(),
             state: "changed".into(),
         },
     ])));
@@ -485,8 +485,179 @@ fn main() {
     ui.set_bulk_status("No matches in 2418 files.".into());
     render(&ui, &window, r"C:\Users\zanhs\AppData\Local\Temp\opencode\outcrop-snapshots\bulk-empty.png");
 
-    // Strings view.
+    // PE inspector with the detection card.
     ui.set_has_file(true);
+    ui.set_view(3);
+    ui.set_pe_format("PE32+".into());
+    ui.set_pe_machine("x86-64".into());
+    ui.set_pe_subsystem("Windows GUI".into());
+    ui.set_pe_timestamp("2026-11-28 14:22:07 UTC".into());
+    ui.set_pe_image_base("0x140000000".into());
+    ui.set_pe_entry("0x1A2B0".into());
+    ui.set_pe_checksum("0x0005A3C1".into());
+    ui.set_pe_headers_size("1.0 KB".into());
+    ui.set_pe_image_size("352 KB".into());
+    ui.set_pe_signed(true);
+    ui.set_pe_dotnet(false);
+    ui.set_pe_dll(false);
+    ui.set_pe_resource_note("18 resources".into());
+    ui.set_pe_sections(ModelRc::new(VecModel::from(vec![
+        PeSectionRow {
+            name: ".text".into(),
+            color: Color::from_rgb_u8(0xD3, 0xA4, 0x5C),
+            start: 0x400,
+            end: 0x2A400,
+            va: "00001000".into(),
+            vsize: "284 KB".into(),
+            raw: "00000400".into(),
+            rsize: "284 KB".into(),
+            entropy: "6.18".into(),
+            flags: "CODE EXEC READ".into(),
+        },
+        PeSectionRow {
+            name: ".rdata".into(),
+            color: Color::from_rgb_u8(0x6F, 0xA0, 0xBF),
+            start: 0x2A400,
+            end: 0x31C00,
+            va: "00045000".into(),
+            vsize: "30 KB".into(),
+            raw: "0002A400".into(),
+            rsize: "30 KB".into(),
+            entropy: "5.02".into(),
+            flags: "IDATA READ".into(),
+        },
+        PeSectionRow {
+            name: ".data".into(),
+            color: Color::from_rgb_u8(0x8F, 0xAE, 0x76),
+            start: 0x31C00,
+            end: 0x32000,
+            va: "0004C000".into(),
+            vsize: "1 KB".into(),
+            raw: "00031C00".into(),
+            rsize: "1 KB".into(),
+            entropy: "3.44".into(),
+            flags: "IDATA READ WRITE".into(),
+        },
+        PeSectionRow {
+            name: ".rsrc".into(),
+            color: Color::from_rgb_u8(0xC4, 0x7E, 0x68),
+            start: 0x32000,
+            end: 0x35800,
+            va: "0004D000".into(),
+            vsize: "14 KB".into(),
+            raw: "00032000".into(),
+            rsize: "14 KB".into(),
+            entropy: "7.61".into(),
+            flags: "IDATA READ".into(),
+        },
+        PeSectionRow {
+            name: ".reloc".into(),
+            color: Color::from_rgb_u8(0x9C, 0x8F, 0xB8),
+            start: 0x35800,
+            end: 0x35C00,
+            va: "00051000".into(),
+            vsize: "1 KB".into(),
+            raw: "00035800".into(),
+            rsize: "1 KB".into(),
+            entropy: "4.87".into(),
+            flags: "IDATA DISCARD READ".into(),
+        },
+    ])));
+    ui.set_pe_directories(ModelRc::new(VecModel::from(vec![
+        PeDirRow {
+            name: "Import table".into(),
+            rva: "00045000".into(),
+            size: "2.1 KB".into(),
+            offset: "0002A400".into(),
+        },
+        PeDirRow {
+            name: "Resource directory".into(),
+            rva: "0004D000".into(),
+            size: "14 KB".into(),
+            offset: "00032000".into(),
+        },
+        PeDirRow {
+            name: "Base relocations".into(),
+            rva: "00051000".into(),
+            size: "1 KB".into(),
+            offset: "00035800".into(),
+        },
+        PeDirRow {
+            name: "Debug".into(),
+            rva: "0004A000".into(),
+            size: "28 B".into(),
+            offset: "0002F400".into(),
+        },
+    ])));
+    ui.set_pe_imports(ModelRc::new(VecModel::from(vec![
+        PeImportRow {
+            library: "KERNEL32.dll".into(),
+            count: "14 functions".into(),
+            functions: "CloseHandle, CreateFileW, GetLastError, ReadFile, WriteFile, GetFileSizeEx, SetFilePointerEx, VirtualAlloc, VirtualFree".into(),
+        },
+        PeImportRow {
+            library: "USER32.dll".into(),
+            count: "3 functions".into(),
+            functions: "MessageBoxW, GetDC, ReleaseDC".into(),
+        },
+        PeImportRow {
+            library: "SHELL32.dll".into(),
+            count: "1 function".into(),
+            functions: "ShellExecuteW".into(),
+        },
+    ])));
+    ui.set_pe_exports(ModelRc::new(VecModel::from(Vec::<PeExportRow>::new())));
+    ui.set_pe_detection(ModelRc::new(VecModel::from(vec![
+        DetectionRow {
+            label: "Type".into(),
+            value: "PE32+ executable · x86-64".into(),
+            detail: "Windows GUI subsystem, 5 sections".into(),
+        },
+        DetectionRow {
+            label: "Packer".into(),
+            value: "None detected".into(),
+            detail: "".into(),
+        },
+        DetectionRow {
+            label: "Toolchain".into(),
+            value: "Rust".into(),
+            detail: "rustc or panic strings".into(),
+        },
+        DetectionRow {
+            label: "Installer".into(),
+            value: "None detected".into(),
+            detail: "".into(),
+        },
+        DetectionRow {
+            label: "Runtime".into(),
+            value: "None detected".into(),
+            detail: "".into(),
+        },
+        DetectionRow {
+            label: "Signature".into(),
+            value: "Authenticode".into(),
+            detail: "Certificate table is present".into(),
+        },
+        DetectionRow {
+            label: "Overlay".into(),
+            value: "1.2 MB".into(),
+            detail: "Appended after the last section at 0x00035C00".into(),
+        },
+        DetectionRow {
+            label: "Entropy".into(),
+            value: "5.42 average".into(),
+            detail: "Above 7.2: .rsrc".into(),
+        },
+    ])));
+    render(&ui, &window, r"C:\Users\zanhs\AppData\Local\Temp\opencode\outcrop-snapshots\pe.png");
+
+    // Imports with no exports, to check that the empty exports card stays compact.
+    ui.set_pe_sections(ModelRc::new(VecModel::from(Vec::<PeSectionRow>::new())));
+    ui.set_pe_directories(ModelRc::new(VecModel::from(Vec::<PeDirRow>::new())));
+    ui.set_pe_detection(ModelRc::new(VecModel::from(Vec::<DetectionRow>::new())));
+    render(&ui, &window, r"C:\Users\zanhs\AppData\Local\Temp\opencode\outcrop-snapshots\pe-io.png");
+
+    // Strings view.
     ui.set_view(5);
     ui.set_string_min(4);
     ui.set_string_ascii(true);
@@ -569,6 +740,15 @@ fn main() {
     ui.set_string_selected_offset(-1);
     render(&ui, &window, r"C:\Users\zanhs\AppData\Local\Temp\opencode\outcrop-snapshots\strings.png");
 
+    // Scan limit reached: the Scan more button appears.
+    ui.set_string_truncated(true);
+    ui.set_string_count(20_000);
+    ui.set_string_status("20000 runs · scan limit 20000 reached · Scan more for the rest".into());
+    render(&ui, &window, r"C:\Users\zanhs\AppData\Local\Temp\opencode\outcrop-snapshots\strings-more.png");
+    ui.set_string_truncated(false);
+    ui.set_string_count(8);
+    ui.set_string_status("8 runs · min 4 chars".into());
+
     // Multi-select with three runs.
     for row in &mut string_rows {
         row.selected = matches!(row.offset, 0x1016 | 0x1040 | 0x1078);
@@ -623,17 +803,17 @@ fn main() {
         RecentRow {
             name: "kernel32.dll".into(),
             path: "C:\\Windows\\System32\\kernel32.dll".into(),
-            kind: "PE32+ · DLL".into(),
+            kind: "PE".into(),
         },
         RecentRow {
             name: "notepad.exe".into(),
             path: "C:\\Windows\\System32\\notepad.exe".into(),
-            kind: "PE32+ · EXE".into(),
+            kind: "PE".into(),
         },
         RecentRow {
             name: "setup.exe".into(),
             path: "C:\\Users\\zanhs\\Downloads\\setup.exe".into(),
-            kind: "PE32 · EXE".into(),
+            kind: "PE".into(),
         },
     ])));
     render(&ui, &window, r"C:\Users\zanhs\AppData\Local\Temp\opencode\outcrop-snapshots\welcome.png");

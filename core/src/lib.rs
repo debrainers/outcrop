@@ -1,4 +1,5 @@
 mod bulk;
+mod detect;
 mod export;
 mod ips;
 mod model;
@@ -8,6 +9,7 @@ mod session;
 mod strings;
 
 pub use bulk::{BulkFileResult, BulkReplaceReport, bulk_replace, collect_files, count_matches};
+pub use detect::detect;
 pub use export::{ExportedResource, export_resource};
 pub use model::*;
 pub use session::{

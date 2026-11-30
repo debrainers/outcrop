@@ -15,7 +15,7 @@
 
 Outcrop opens a Windows executable and shows its bytes, sections, resources, strings, imports, and overlay. You can edit them and save a file that still loads. The app is one Rust binary with a Slint interface.
 
-Outcrop is vibecoded. It was built with heavy AI assistance. The code is tested, but it has not had years of review. Keep backups of anything you edit.
+Outcrop is vibecoded. It was built with heavy AI assistance. The code is tested, but it has not had years of review.
 
 ## Screenshots
 
@@ -24,6 +24,10 @@ Outcrop is vibecoded. It was built with heavy AI assistance. The code is tested,
 | ![Hex editor](docs/screenshots/hex.png) | ![Resource editor](docs/screenshots/resources.png) |
 | **Strings** | **Bulk replacer** |
 | ![Strings scanner](docs/screenshots/strings.png) | ![Bulk replacer](docs/screenshots/bulk.png) |
+
+<p align="center">
+  <img src="docs/screenshots/pe.png" alt="PE inspector with detection card" width="900">
+</p>
 
 <p align="center">
   <img src="docs/screenshots/hex-light.png" alt="Outcrop in the light theme" width="900">
@@ -45,7 +49,7 @@ Recent files, the theme, and the nonsense threshold are stored in `%APPDATA%\Out
 2. In **Hex**, click a byte and type two hex digits. **Ctrl+S** writes the change.
 3. In **Strings**, press **Scan**, filter the results, select one or more rows, then type a replacement.
 4. In **Resources**, expand a group and select a leaf. Text and structured fields can be edited in place, and binary or image resources open in Hex.
-5. In **PE**, inspect headers, sections, imports, and exports.
+5. In **PE**, inspect headers, sections, imports, and exports, and check the detection card for toolchain and packer hints.
 6. In **Patch**, create an IPS from two files, or apply one to a target.
 7. In **Bulk**, choose a folder and a pattern, scan for matches, then replace them with backups.
 
@@ -61,7 +65,7 @@ Long runs of padding collapse into labelled gap rows. The threshold cycles throu
 
 The inspector decodes the cursor or selection as signed and unsigned integers, 32- and 64-bit floats, ASCII, and UTF-16LE. Section bands and string rows can be clicked to jump to their range without changing the byte selection.
 
-Right-click the hex view for offset, hex, text, and combined copy options. The selection bar has the same choices. **Ctrl+C** copies hex and **Ctrl+Shift+C** copies text.
+Right-click the hex view for offset, hex, text, and combined copy options. The selection bar has the same choices. Offset copies use a range such as `0x00000000 to 0x000003FF`. Combined copies follow the hex view row by row, with the offset, 16 bytes, and the text column lined up. Text copy only runs when the selection is readable text, so it cannot paste control bytes or replacement characters. **Ctrl+C** copies hex and **Ctrl+Shift+C** copies text.
 
 ### Resources
 
@@ -79,6 +83,8 @@ Pending changes are shown before saving, and Revert discards them. Hex edits and
 
 Shows format, machine, subsystem, timestamp, image base, entry point, and checksum. The section table includes entropy and flags. Data directories, imports, exports, and signed, .NET, and DLL badges are listed below.
 
+The detection card names the file type, toolchain, packer, installer, runtime, signature state, overlay size, and section entropy. Each line includes the evidence behind the guess, such as a section name, import, or marker string. It is a small signature set rather than a full packer database, so an unknown result is normal.
+
 ### Strings
 
 Scans the open file for printable ASCII/UTF-8 runs and UTF-16LE wide strings. The minimum run length cycles through 3, 4, 6, 8, 12, 16, 24, and 32 characters, and either encoding can be switched off.
@@ -87,7 +93,7 @@ Each result keeps its offset and byte length. Click a row to highlight the run i
 
 With rows selected, type a replacement and press **Replace**. The replacement keeps each run's encoding and is one undo step. An empty replacement deletes the run. If the byte length changes, the list rescans and reselects the edited runs. A length change inside a PE image is refused because it would move the sections.
 
-The scan stops at 20,000 runs and reports the limit.
+The scan starts with 20,000 runs. If the limit is reached, **Scan more** adds another 20,000, up to 2,000,000.
 
 ### Search
 
@@ -105,7 +111,7 @@ Create an IPS patch from two files, apply one to a target, or compare two files 
 
 Scan a folder, optionally recursive, for a hex byte pattern or a UTF-8 string, filtered by extension (`exe;dll;sys` by default). Matches do not overlap, so `AA AA` in `AA AA AA` is one match.
 
-**Scan** is a dry run. **Replace all** backs up every changed file as `<name> original<ext>` before the first write, then adds ` (2)`, ` (3)`, and so on for later runs. Results show the match count, backup name, or error, and clicking a row opens that file in Hex.
+**Scan** is a dry run. **Replace all** backs up every changed file as `<name>_original<ext>` before the first write, then adds `_original_2`, `_original_3`, and so on for later runs. Results show the match count, backup name, or error, and clicking a row opens that file in Hex.
 
 The scan stops at 20,000 files and 1 GB per file.
 
@@ -116,7 +122,7 @@ Dark by default, with a light theme. Custom title bar, left mode rail, toolbar, 
 ## Safety model
 
 - Hex and resource edits cannot be pending at the same time. This prevents a resource rebuild from moving offsets under an unsaved byte edit.
-- The first in-place save copies the file to `<name> original<ext>`. If that name exists, it adds ` (2)`, ` (3)`, and so on. Save As writes a new file and does not create a backup.
+- The first in-place save copies the file to `<name>_original<ext>`. If that name exists, it adds `_original_2`, `_original_3`, and so on. Save As writes a new file and does not create a backup.
 - Plain hex saves keep the undo history.
 - Text edits keep their original byte order mark and trailing NUL.
 - Resource saves rebuild the PE by appending a `.brc` section and pointing the resource directory at it. The original `.rsrc` section is left untouched.

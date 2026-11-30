@@ -95,13 +95,21 @@ pub fn collect_files(
 }
 
 fn is_backup_name(path: &Path) -> bool {
-    path.file_stem()
-        .map(|stem| stem.to_string_lossy().to_ascii_lowercase().contains(" original"))
-        .unwrap_or(false)
+    let Some(stem) = path.file_stem() else {
+        return false;
+    };
+    let stem = stem.to_string_lossy().to_ascii_lowercase();
+    if stem.ends_with("_original") {
+        return true;
+    }
+    match stem.rsplit_once("_original_") {
+        Some((_, suffix)) => !suffix.is_empty() && suffix.chars().all(|ch| ch.is_ascii_digit()),
+        None => false,
+    }
 }
 
 /// Replace every non-overlapping occurrence of `find` in each file. A backup
-/// named `<stem> original<ext>` is created before the first write to a file.
+/// named `<stem>_original<ext>` is created before the first write to a file.
 /// Dry runs only count matches and never touch the disk.
 pub fn bulk_replace(files: &[PathBuf], find: &[u8], replace: &[u8], dry_run: bool) -> BulkReplaceReport {
     let mut report = BulkReplaceReport {
@@ -250,9 +258,9 @@ fn ensure_backup(path: &Path) -> Result<PathBuf, String> {
         .unwrap_or_default();
     for suffix in 1u32.. {
         let name = if suffix == 1 {
-            format!("{stem} original{extension}")
+            format!("{stem}_original{extension}")
         } else {
-            format!("{stem} original ({suffix}){extension}")
+            format!("{stem}_original_{suffix}{extension}")
         };
         let candidate = parent.join(name);
         if candidate.exists() {
@@ -297,13 +305,13 @@ mod tests {
         assert_eq!(report.total_matches, 2);
         assert_eq!(std::fs::read(&first).unwrap(), b"BB----BB");
         assert_eq!(std::fs::read(&second).unwrap(), b"no match here");
-        assert!(dir.join("first original.exe").is_file());
-        assert!(dir.join("first original.exe").is_file());
-        assert!(!dir.join("second original.bin").exists());
+        assert!(dir.join("first_original.exe").is_file());
+        assert!(!dir.join("first_original_2.exe").exists());
+        assert!(!dir.join("second_original.bin").exists());
 
         let again = bulk_replace(&files, b"BB", b"CC", false);
         assert_eq!(again.files_changed, 1);
-        assert!(dir.join("first original (2).exe").is_file());
+        assert!(dir.join("first_original_2.exe").is_file());
         assert_eq!(std::fs::read(&first).unwrap(), b"CC----CC");
         std::fs::remove_dir_all(dir).unwrap();
     }
@@ -317,7 +325,7 @@ mod tests {
         assert_eq!(report.total_matches, 2);
         assert_eq!(report.files_changed, 0);
         assert_eq!(std::fs::read(&file).unwrap(), [1u8, 2, 3, 1, 2, 3]);
-        assert!(!dir.join("sample original.bin").exists());
+        assert!(!dir.join("sample_original.bin").exists());
         std::fs::remove_dir_all(dir).unwrap();
     }
 
@@ -327,7 +335,8 @@ mod tests {
         std::fs::create_dir_all(dir.join("sub")).unwrap();
         std::fs::write(dir.join("one.exe"), b"x").unwrap();
         std::fs::write(dir.join("two.dll"), b"x").unwrap();
-        std::fs::write(dir.join("one original.exe"), b"x").unwrap();
+        std::fs::write(dir.join("one_original.exe"), b"x").unwrap();
+        std::fs::write(dir.join("one_original_2.exe"), b"x").unwrap();
         std::fs::write(dir.join("sub/three.exe"), b"x").unwrap();
         let flat = collect_files(&dir, false, &["exe".into()], 100).unwrap();
         assert_eq!(flat.len(), 1);
@@ -363,7 +372,7 @@ mod tests {
                 .contains("executable image")
         );
         assert_eq!(std::fs::read(&file).unwrap(), original);
-        assert!(!dir.join("sample original.exe").exists());
+        assert!(!dir.join("sample_original.exe").exists());
 
         let report = bulk_replace(&[file.clone()], b"MARK", b"DONE", false);
         assert_eq!(report.files_changed, 1);

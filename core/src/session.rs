@@ -1,6 +1,6 @@
 use crate::model::{
-    DiffResult, FileInfo, HashInfo, PatchResult, PeSummary, ResourceField, ResourcePreview,
-    ResourceTree, SearchOptions, SearchResult,
+    DetectionReport, DiffResult, FileInfo, HashInfo, PatchResult, PeSummary, ResourceField,
+    ResourcePreview, ResourceTree, SearchOptions, SearchResult,
 };
 use crate::pe::{self, PeLayout, ResourceData, ResourceEntry};
 use crate::preview;
@@ -508,6 +508,12 @@ impl Session {
         pe::build_summary(&doc.data)
     }
 
+    pub fn detect(&self, pe: Option<&PeSummary>) -> Option<DetectionReport> {
+        self.doc
+            .as_ref()
+            .map(|doc| crate::detect::detect(&doc.data, pe))
+    }
+
     pub fn resource_tree(&mut self) -> Result<ResourceTree, String> {
         let doc = self.doc.as_mut().ok_or_else(|| "No file is open.".to_string())?;
         parse_entries(doc)?;
@@ -989,9 +995,9 @@ fn unique_backup_path(path: &Path) -> PathBuf {
         .unwrap_or_default();
     for suffix in 1u32.. {
         let name = if suffix == 1 {
-            format!("{stem} original{extension}")
+            format!("{stem}_original{extension}")
         } else {
-            format!("{stem} original ({suffix}){extension}")
+            format!("{stem}_original_{suffix}{extension}")
         };
         let candidate = parent.join(name);
         if !candidate.exists() {
@@ -1719,7 +1725,7 @@ mod tests {
         let backup = session.backup_path().expect("backup path");
         assert_eq!(
             backup.file_name().unwrap().to_string_lossy(),
-            "outcrop-real-save original.exe"
+            "outcrop-real-save_original.exe"
         );
         assert_eq!(std::fs::read(&backup).unwrap(), original);
         let saved = std::fs::read(&path).unwrap();
@@ -1780,7 +1786,7 @@ mod tests {
         let backup = session.backup_path().expect("backup path");
         assert_eq!(
             backup.file_name().unwrap().to_string_lossy(),
-            "outcrop-real-resource original.exe"
+            "outcrop-real-resource_original.exe"
         );
         assert_eq!(std::fs::read(&backup).unwrap(), original);
 
@@ -1849,7 +1855,7 @@ mod tests {
         let backup = session.backup_path().expect("backup path");
         assert_eq!(
             backup.file_name().unwrap().to_string_lossy(),
-            "outcrop-real-version original.exe"
+            "outcrop-real-version_original.exe"
         );
         assert_eq!(std::fs::read(&backup).unwrap(), original);
 
@@ -1884,7 +1890,7 @@ mod tests {
     fn backup_names_do_not_overwrite_existing_files() {
         let path = temp_file(b"data");
         let original = path.with_file_name(format!(
-            "{} original.bin",
+            "{}_original.bin",
             path.file_stem().unwrap().to_string_lossy()
         ));
         std::fs::write(&original, b"already here").unwrap();
@@ -1892,7 +1898,7 @@ mod tests {
         assert_eq!(
             candidate.file_name().unwrap().to_string_lossy(),
             format!(
-                "{} original (2).bin",
+                "{}_original_2.bin",
                 path.file_stem().unwrap().to_string_lossy()
             )
         );

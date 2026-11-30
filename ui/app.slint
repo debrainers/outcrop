@@ -5,7 +5,7 @@ import "../assets/fonts/IBMPlexMono-Regular.ttf";
 import "../assets/fonts/IBMPlexMono-Medium.ttf";
 import "../assets/fonts/IBMPlexMono-SemiBold.ttf";
 
-import { Theme, HexLine, SectionRow, RecentRow, ResourceRow, ResourceField, BulkRow, DataRow, SmallButton } from "theme.slint";
+import { Theme, HexLine, SectionRow, RecentRow, ResourceRow, ResourceField, BulkRow, DataRow, DetectionRow, SmallButton } from "theme.slint";
 import { ListView, ScrollView, AboutSlint } from "std-widgets.slint";
 import { ResourcesView } from "resources.slint";
 import { PeView, PeSectionRow, PeDirRow, PeImportRow, PeExportRow } from "pe.slint";
@@ -13,7 +13,7 @@ import { PatchView, DiffRow } from "patch.slint";
 import { BulkView } from "bulk.slint";
 import { StringsView, StringRow } from "strings.slint";
 import {
-    IconHex, IconLayers, IconMerge, IconDoc, IconFolder, IconSave, IconUndo, IconRedo,
+    IconHex, IconLayers, IconMerge, IconDoc, IconSave, IconUndo, IconRedo,
     IconSearch, IconClose, IconMinimize, IconMaximize, IconRestore, IconSun, IconMoon,
     IconInfo, IconChevron, IconChevronDown, IconChevronLeft, IconArrowRight, IconPlus, IconTrash,
     IconDownload, IconCopy, IconExternal, IconReplace, IconCheck, IconWarning, IconFile, IconGlobe,
@@ -184,13 +184,6 @@ component ToolButton inherits Rectangle {
         alignment: center;
         cross-axis-alignment: center;
 
-        if kind == 0: IconFolder {
-            width: 14px;
-            height: 14px;
-            viewbox-width: 18;
-            viewbox-height: 18;
-            tint: primary ? Theme.accent-ink : Theme.ink-2;
-        }
         if kind == 1: IconSave {
             width: 14px;
             height: 14px;
@@ -460,7 +453,6 @@ component RecentRowView inherits Rectangle {
         padding-left: 8px;
         padding-right: 8px;
         spacing: 10px;
-        alignment: start;
         cross-axis-alignment: center;
 
         IconFile {
@@ -493,10 +485,12 @@ component RecentRowView inherits Rectangle {
         }
 
         Text {
+            width: 44px;
             text: item.kind;
             font-size: 10px;
             font-family: "IBM Plex Mono";
             color: Theme.faint;
+            horizontal-alignment: right;
             vertical-alignment: center;
         }
     }
@@ -528,17 +522,10 @@ component Welcome inherits Rectangle {
                 HorizontalLayout {
                     alignment: center;
 
-                    Rectangle {
-                        width: 48px;
-                        height: 48px;
-                        border-radius: 10px;
-                        background: Theme.surface-2;
-                        clip: true;
-
-                        Rectangle { x: 8px; y: 10px; width: 6px; height: 28px; background: Theme.sec-headers; }
-                        Rectangle { x: 17px; y: 16px; width: 6px; height: 22px; background: Theme.sec-code; }
-                        Rectangle { x: 26px; y: 8px; width: 6px; height: 30px; background: Theme.sec-data; }
-                        Rectangle { x: 35px; y: 20px; width: 4px; height: 18px; background: Theme.sec-rsrc; }
+                    Image {
+                        width: 52px;
+                        height: 52px;
+                        source: @image-url("../assets/outcrop-icon-256.png");
                     }
                 }
 
@@ -577,21 +564,6 @@ component Welcome inherits Rectangle {
                         spacing: 14px;
                         alignment: start;
                         cross-axis-alignment: center;
-
-                        Rectangle {
-                            width: 40px;
-                            height: 40px;
-                            border-radius: 8px;
-                            background: Theme.surface-2;
-
-                            IconFolder {
-                                x: 11px;
-                                y: 11px;
-                                width: 18px;
-                                height: 18px;
-                                tint: Theme.ink-2;
-                            }
-                        }
 
                         VerticalLayout {
                             spacing: 3px;
@@ -1773,39 +1745,45 @@ component Inspector inherits Rectangle {
 
             if data-values.length > 0: Divider { }
             if data-values.length > 0: InspectorLabel { text: "Data at cursor"; }
-            for row in data-values: Rectangle {
-                height: 17px;
-                border-radius: 3px;
-                background: dataTouch.has-hover ? Theme.surface-2 : transparent;
+            if data-values.length > 0: VerticalLayout {
+                spacing: 1px;
 
-                dataTouch := TouchArea {
-                    clicked => { root.copy-text(row.value); }
-                    mouse-cursor: pointer;
-                }
+                for row in data-values: Rectangle {
+                    height: 17px;
+                    border-radius: 3px;
+                    background: dataTouch.has-hover ? Theme.surface-2 : transparent;
 
-                HorizontalLayout {
-                    padding-left: 2px;
-                    padding-right: 2px;
-                    spacing: 8px;
-                    alignment: start;
-
-                    Text {
-                        width: 58px;
-                        text: row.label;
-                        font-size: 9px;
-                        color: Theme.faint;
-                        vertical-alignment: center;
+                    dataTouch := TouchArea {
+                        clicked => { root.copy-text(row.value); }
+                        mouse-cursor: pointer;
                     }
-                    Text {
-                        text: row.value;
-                        font-size: 9px;
-                        font-family: "IBM Plex Mono";
-                        color: Theme.ink-2;
-                        horizontal-stretch: 1;
-                        overflow: elide;
-                        vertical-alignment: center;
+
+                    HorizontalLayout {
+                        width: parent.width - 20px;
+                        padding-left: 2px;
+                        spacing: 6px;
+                        alignment: start;
+
+                        Text {
+                            width: 52px;
+                            text: row.label;
+                            font-size: 9px;
+                            color: Theme.faint;
+                            vertical-alignment: center;
+                        }
+                        Text {
+                            text: row.value;
+                            font-size: 9px;
+                            font-family: "IBM Plex Mono";
+                            color: Theme.ink-2;
+                            horizontal-stretch: 1;
+                            overflow: elide;
+                            vertical-alignment: center;
+                        }
                     }
+
                     Rectangle {
+                        x: parent.width - 18px;
                         width: 16px;
                         height: 16px;
                         border-radius: 3px;
@@ -1829,27 +1807,34 @@ component Inspector inherits Rectangle {
 
             InspectorLabel { text: "Integrity"; }
 
-            HorizontalLayout {
-                spacing: 6px;
-                alignment: start;
+            Rectangle {
+                height: 20px;
 
-                Text {
-                    text: "SHA-256";
-                    width: 54px;
-                    font-size: 10px;
-                    color: Theme.muted;
-                    vertical-alignment: center;
+                HorizontalLayout {
+                    width: parent.width - 22px;
+                    spacing: 6px;
+                    alignment: start;
+
+                    Text {
+                        text: "SHA-256";
+                        width: 54px;
+                        font-size: 10px;
+                        color: Theme.muted;
+                        vertical-alignment: center;
+                    }
+                    Text {
+                        text: sha256;
+                        font-size: 9px;
+                        font-family: "IBM Plex Mono";
+                        color: Theme.ink-2;
+                        overflow: elide;
+                        horizontal-stretch: 1;
+                        vertical-alignment: center;
+                    }
                 }
-                Text {
-                    text: sha256;
-                    font-size: 9px;
-                    font-family: "IBM Plex Mono";
-                    color: Theme.ink-2;
-                    overflow: elide;
-                    horizontal-stretch: 1;
-                    vertical-alignment: center;
-                }
+
                 Rectangle {
+                    x: parent.width - 20px;
                     width: 20px;
                     height: 20px;
                     border-radius: 3px;
@@ -1859,26 +1844,33 @@ component Inspector inherits Rectangle {
                 }
             }
 
-            HorizontalLayout {
-                spacing: 6px;
-                alignment: start;
+            Rectangle {
+                height: 20px;
 
-                Text {
-                    text: "CRC32";
-                    width: 54px;
-                    font-size: 10px;
-                    color: Theme.muted;
-                    vertical-alignment: center;
+                HorizontalLayout {
+                    width: parent.width - 22px;
+                    spacing: 6px;
+                    alignment: start;
+
+                    Text {
+                        text: "CRC32";
+                        width: 54px;
+                        font-size: 10px;
+                        color: Theme.muted;
+                        vertical-alignment: center;
+                    }
+                    Text {
+                        text: crc32;
+                        font-size: 10px;
+                        font-family: "IBM Plex Mono";
+                        color: Theme.ink-2;
+                        horizontal-stretch: 1;
+                        vertical-alignment: center;
+                    }
                 }
-                Text {
-                    text: crc32;
-                    font-size: 10px;
-                    font-family: "IBM Plex Mono";
-                    color: Theme.ink-2;
-                    horizontal-stretch: 1;
-                    vertical-alignment: center;
-                }
+
                 Rectangle {
+                    x: parent.width - 20px;
                     width: 20px;
                     height: 20px;
                     border-radius: 3px;
@@ -2054,6 +2046,7 @@ export component AppWindow inherits Window {
     in-out property <[PeDirRow]> pe-directories: [];
     in-out property <[PeImportRow]> pe-imports: [];
     in-out property <[PeExportRow]> pe-exports: [];
+    in-out property <[DetectionRow]> pe-detection: [];
 
     in-out property <string> patch-original: "";
     in-out property <string> patch-modified: "";
@@ -2087,6 +2080,7 @@ export component AppWindow inherits Window {
     in-out property <string> string-filter: "";
     in-out property <string> string-status: "";
     in-out property <bool> string-scanned: false;
+    in-out property <bool> string-truncated: false;
     in-out property <int> string-selected-offset: -1;
     in-out property <[int]> string-selected-offsets: [];
     in-out property <string> string-replace: "";
@@ -2157,6 +2151,7 @@ export component AppWindow inherits Window {
     callback bulk-open-result(string);
 
     callback strings-scan();
+    callback strings-scan-more();
     callback strings-select(int, bool, bool);
     callback strings-select-all();
     callback strings-clear-selection();
@@ -2224,17 +2219,12 @@ export component AppWindow inherits Window {
                     }
                 }
 
-                Rectangle {
+                Image {
                     x: 14px;
                     y: 11px;
                     width: 18px;
                     height: 18px;
-                    border-radius: 4px;
-                    background: Theme.ink;
-
-                    Rectangle { x: 4px; y: 5px; width: 3px; height: 8px; background: Theme.canvas; }
-                    Rectangle { x: 8px; y: 3px; width: 3px; height: 12px; background: Theme.canvas; }
-                    Rectangle { x: 12px; y: 6px; width: 2px; height: 6px; background: Theme.canvas; }
+                    source: @image-url("../assets/outcrop-icon-256.png");
                 }
 
                 Text {
@@ -2386,10 +2376,9 @@ export component AppWindow inherits Window {
                     VerticalLayout {
                         spacing: 0px;
 
-                        Rectangle {
+                        if has-file: Rectangle {
                             height: Theme.toolbar-h;
                             background: Theme.canvas;
-                            visible: has-file;
 
                             Rectangle {
                                 x: 0;
@@ -2466,6 +2455,12 @@ export component AppWindow inherits Window {
                                         mouse-cursor: pointer;
                                         clicked => { root.toggle-search(); }
                                     }
+                                }
+
+                                Image {
+                                    width: 18px;
+                                    height: 18px;
+                                    source: @image-url("../assets/outcrop-icon-256.png");
                                 }
                             }
                         }
@@ -2866,10 +2861,12 @@ export component AppWindow inherits Window {
                             filter <=> root.string-filter;
                             status: root.string-status;
                             scanned: root.string-scanned;
+                            truncated: root.string-truncated;
                             selected-offsets: root.string-selected-offsets;
                             replace-text <=> root.string-replace;
                             replace-hint: root.string-replace-hint;
                             scan => { root.strings-scan(); }
+                            scan-more => { root.strings-scan-more(); }
                             select(offset, shift, ctrl) => { root.strings-select(offset, shift, ctrl); }
                             select-all => { root.strings-select-all(); }
                             clear-selection => { root.strings-clear-selection(); }
@@ -2985,6 +2982,7 @@ export component AppWindow inherits Window {
                             directories: root.pe-directories;
                             imports: root.pe-imports;
                             exports: root.pe-exports;
+                            detection: root.pe-detection;
                             jump-section(start, end, color) => { root.view-range(start, end, color); }
                         }
                     }
@@ -3179,7 +3177,7 @@ export component AppWindow inherits Window {
                         wrap: word-wrap;
                     }
                     Text {
-                        text: "Vibecoded with heavy AI assistance. Keep backups.";
+                        text: "Vibecoded with heavy AI assistance.";
                         font-size: 10px;
                         color: Theme.faint;
                         wrap: word-wrap;

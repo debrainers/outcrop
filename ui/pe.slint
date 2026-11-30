@@ -1,4 +1,4 @@
-import { Theme } from "theme.slint";
+import { Theme, DetectionRow } from "theme.slint";
 import { ScrollView } from "std-widgets.slint";
 
 export struct PeSectionRow {
@@ -115,6 +115,7 @@ export component PeView inherits Rectangle {
     in property <[PeDirRow]> directories;
     in property <[PeImportRow]> imports;
     in property <[PeExportRow]> exports;
+    in property <[DetectionRow]> detection;
 
     callback jump-section(int, int, color);
 
@@ -168,6 +169,72 @@ export component PeView inherits Rectangle {
             VerticalLayout {
                 padding: 18px;
                 spacing: 18px;
+
+                VerticalLayout {
+                    spacing: 10px;
+
+                    HorizontalLayout {
+                        alignment: space-between;
+                        SectionLabel { text: "DETECTION"; }
+                        Text {
+                            text: "Signature and header heuristics";
+                            font-size: 9px;
+                            font-family: "IBM Plex Mono";
+                            color: Theme.faint;
+                        }
+                    }
+
+                    Rectangle {
+                        background: Theme.surface;
+                        border-radius: 6px;
+                        border-width: 1px;
+                        border-color: Theme.rule;
+
+                        VerticalLayout {
+                            padding: 12px;
+                            spacing: 6px;
+
+                            if detection.length == 0: Text {
+                                text: "No detection results.";
+                                font-size: 11px;
+                                color: Theme.faint;
+                            }
+
+                            for row in detection: VerticalLayout {
+                                spacing: 1px;
+
+                                HorizontalLayout {
+                                    spacing: 10px;
+
+                                    Text {
+                                        width: 74px;
+                                        text: row.label;
+                                        font-size: 9px;
+                                        color: Theme.faint;
+                                        vertical-alignment: center;
+                                    }
+                                    Text {
+                                        width: 178px;
+                                        text: row.value;
+                                        font-size: 10px;
+                                        font-family: "IBM Plex Mono";
+                                        color: Theme.ink;
+                                        overflow: elide;
+                                        vertical-alignment: center;
+                                    }
+                                    Text {
+                                        text: row.detail;
+                                        font-size: 9px;
+                                        color: Theme.muted;
+                                        overflow: elide;
+                                        horizontal-stretch: 1;
+                                        vertical-alignment: center;
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
 
                 VerticalLayout {
                     spacing: 10px;
@@ -292,6 +359,7 @@ export component PeView inherits Rectangle {
                 HorizontalLayout {
                     spacing: 18px;
                     alignment: start;
+                    cross-axis-alignment: start;
 
                     VerticalLayout {
                         horizontal-stretch: 1;

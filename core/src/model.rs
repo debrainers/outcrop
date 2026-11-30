@@ -68,6 +68,18 @@ pub struct ResourceNode {
 }
 
 #[derive(Debug, Clone)]
+pub struct DetectionField {
+    pub label: String,
+    pub value: String,
+    pub detail: String,
+}
+
+#[derive(Debug, Clone)]
+pub struct DetectionReport {
+    pub fields: Vec<DetectionField>,
+}
+
+#[derive(Debug, Clone)]
 pub struct PeSummary {
     pub format: String,
     pub machine: String,
