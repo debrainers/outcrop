@@ -1,0 +1,83 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="400" viewBox="0 0 1200 400" role="img" aria-labelledby="title desc">
+  <title id="title">Outcrop, a native Windows hex editor for PE files</title>
+  <desc id="desc">Outcrop wordmark with its ring icon, a PE section map for kernel32.dll, and a 16-byte hex row.</desc>
+
+  <defs>
+    <clipPath id="ring-lower">
+      <path d="M0 42 L80 33 L80 80 L0 80 Z"/>
+    </clipPath>
+    <clipPath id="hero-round">
+      <rect width="1200" height="400" rx="24"/>
+    </clipPath>
+  </defs>
+
+  <g clip-path="url(#hero-round)">
+    <rect width="1200" height="400" fill="#131514"/>
+
+    <text x="64" y="38" fill="#77B7AA" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="16">Windows PE editor</text>
+
+    <g id="brand" transform="translate(64 64)">
+      <g transform="translate(0 6)">
+        <circle cx="40" cy="40" r="38" fill="#E9E7E0"/>
+        <circle cx="40" cy="40" r="38" fill="#77B7AA" clip-path="url(#ring-lower)"/>
+        <path d="M3 41 L77 33" stroke="#131514" stroke-width="2"/>
+        <circle cx="40" cy="40" r="19" fill="#131514"/>
+      </g>
+
+      <text x="88" y="68" fill="#E9E7E0" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="72" font-weight="700" letter-spacing="-3">Outcrop</text>
+    </g>
+
+    <text x="64" y="196" fill="#B7BBB5" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="24">Open a Windows executable. See what it is.</text>
+    <text x="64" y="230" fill="#B7BBB5" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="24">Edit the bytes and resources in one native app.</text>
+
+    <text x="64" y="300" fill="#8B908A" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="16">Rust + Slint</text>
+    <path d="M178 285 L178 306" stroke="#3A403C" stroke-width="1"/>
+    <text x="194" y="300" fill="#8B908A" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="16">Windows 10/11 x64</text>
+    <path d="M364 285 L364 306" stroke="#3A403C" stroke-width="1"/>
+    <text x="380" y="300" fill="#8B908A" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="16">MIT</text>
+
+    <path d="M728 64 L728 312" stroke="#2B302D" stroke-width="1"/>
+
+    <g id="file-panel" transform="translate(760 56)">
+      <rect width="376" height="264" rx="14" fill="#1A1D1B" stroke="#2B302D"/>
+      <text x="24" y="38" fill="#E9E7E0" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="20" font-weight="600">kernel32.dll</text>
+      <text x="24" y="62" fill="#77B7AA" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="16">PE32+  DLL</text>
+
+      <rect x="292" y="18" width="64" height="24" rx="12" fill="#1F322E"/>
+      <circle cx="306" cy="30" r="3" fill="#77B7AA"/>
+      <text x="316" y="35" fill="#8CC7BA" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="15">Rust</text>
+
+      <path d="M24 80 L352 80" stroke="#2B302D" stroke-width="1"/>
+
+      <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="18">
+        <rect x="24" y="100" width="6" height="18" rx="3" fill="#D3A45C"/>
+        <text x="42" y="115" fill="#E9E7E0">.text</text>
+        <text x="160" y="115" fill="#8B908A">00001000</text>
+        <text x="352" y="115" fill="#B7BBB5" text-anchor="end">284 KB</text>
+
+        <rect x="24" y="130" width="6" height="18" rx="3" fill="#6FA0BF"/>
+        <text x="42" y="145" fill="#E9E7E0">.rdata</text>
+        <text x="160" y="145" fill="#8B908A">00048000</text>
+        <text x="352" y="145" fill="#B7BBB5" text-anchor="end">30 KB</text>
+
+        <rect x="24" y="160" width="6" height="18" rx="3" fill="#8FBF9F"/>
+        <text x="42" y="175" fill="#E9E7E0">.data</text>
+        <text x="160" y="175" fill="#8B908A">0004C000</text>
+        <text x="352" y="175" fill="#B7BBB5" text-anchor="end">1 KB</text>
+
+        <rect x="24" y="190" width="6" height="18" rx="3" fill="#C47E68"/>
+        <text x="42" y="205" fill="#E9E7E0">.rsrc</text>
+        <text x="160" y="205" fill="#8B908A">0004D000</text>
+        <text x="352" y="205" fill="#B7BBB5" text-anchor="end">14 KB</text>
+
+        <rect x="24" y="220" width="6" height="18" rx="3" fill="#9AA968"/>
+        <text x="42" y="235" fill="#E9E7E0">.reloc</text>
+        <text x="160" y="235" fill="#8B908A">00051000</text>
+        <text x="352" y="235" fill="#B7BBB5" text-anchor="end">1 KB</text>
+      </g>
+    </g>
+
+    <rect x="64" y="330" width="1072" height="38" rx="8" fill="#101211"/>
+    <text x="80" y="355" fill="#8B908A" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="16">00000000  4D 5A <tspan fill="#77B7AA">90</tspan> 00 03 00 00 00  04 00 00 00 FF FF 00 00   MZ..............</text>
+  </g>
+</svg>
